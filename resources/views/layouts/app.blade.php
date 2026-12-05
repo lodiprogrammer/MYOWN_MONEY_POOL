@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="{{ asset('css/app-layout.css') }}?v={{ time() }}">
     @yield('link')
+    @yield('style')
 </head>
 <body>
     <div class="app-shell">
@@ -90,7 +91,8 @@
         </aside>
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+    {{-- jQuery penuh (bukan slim) — wajib untuk $.ajax / DataTables --}}
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js" integrity="sha384-xrRywqdh3PHs8keKZN+8zzc5TX0GRTLCcmivcbNJWm2rs5C8PRhcEn3czEjhAO9o" crossorigin="anonymous"></script>
 
     <script>
@@ -164,7 +166,22 @@
                 });
             }
         })();
-    </script>
+        
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.soft-progress-bar.animate-on-load').forEach(function (bar) {
+        const target = bar.getAttribute('data-target-width');
+        if (!target) return;
+
+        // Mulai dari 0
+        bar.style.width = '0%';
+
+        // Isi ke target setelah delay kecil
+        setTimeout(function () {
+            bar.style.width = target;
+        }, 120);
+    });
+});
+</script>
 
     @yield('script')
 </body>

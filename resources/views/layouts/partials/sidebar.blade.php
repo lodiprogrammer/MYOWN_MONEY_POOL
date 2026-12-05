@@ -23,6 +23,7 @@
 
     <nav class="menu-list">
         <ul id="nav-menu-list" class="list-unstyled m-0">
+            {{-- 1. Overview --}}
             <li data-search="dashboard home overview">
                 <a href="{{ route('dashboard') }}" class="menu-link d-flex align-items-center mb-1 {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                     <i class="fa fa-th-large fa-fw mr-2"></i>
@@ -30,6 +31,7 @@
                 </a>
             </li>
 
+            {{-- 2. Tambah Cepat --}}
             <li data-search="tambah cepat input transaksi">
                 <a href="#tambah-cepat" class="menu-link d-flex align-items-center mb-1">
                     <i class="fa fa-plus-circle fa-fw mr-2"></i>
@@ -37,7 +39,8 @@
                 </a>
             </li>
 
-            <li class="has-sub open mt-2" data-search="keuangan pools akun kategori transaksi">
+            {{-- 3. Keuangan (group) — COA masuk di sini --}}
+            <li class="has-sub open mt-2" data-search="keuangan pools akun kategori transaksi coa chart of accounts">
                 <a href="#" class="menu-link d-flex align-items-center justify-content-between mb-1">
                     <span>
                         <i class="fa fa-folder-open-o fa-fw mr-2"></i>
@@ -47,38 +50,39 @@
                 </a>
                 <ul class="sub-menu list-unstyled pl-3 mt-1">
                     <li data-search="pools dana darurat buy home target">
-                        <a href="#pools" class="d-flex align-items-center mb-1">
+                        <a href="#pools" class="sub-link d-flex align-items-center mb-1">
                             <i class="fa fa-circle-o fa-fw mr-2"></i>
                             <span>Pools</span>
                         </a>
                     </li>
                     <li data-search="akun kas bank ewallet">
-                        <a href="#accounts" class="d-flex align-items-center mb-1">
+                        <a href="#accounts" class="sub-link d-flex align-items-center mb-1">
                             <i class="fa fa-circle-o fa-fw mr-2"></i>
                             <span>Akun / Kas</span>
                         </a>
                     </li>
                     <li data-search="kategori pemasukan pengeluaran">
-                        <a href="#categories" class="d-flex align-items-center mb-1">
+                        <a href="#categories" class="sub-link d-flex align-items-center mb-1">
                             <i class="fa fa-circle-o fa-fw mr-2"></i>
                             <span>Kategori</span>
                         </a>
                     </li>
                     <li data-search="riwayat daftar transaksi mutasi">
-                        <a href="#transactions" class="d-flex align-items-center mb-1">
+                        <a href="#transactions" class="sub-link d-flex align-items-center mb-1">
                             <i class="fa fa-circle-o fa-fw mr-2"></i>
                             <span>Transaksi</span>
                         </a>
                     </li>
+                    <li data-search="coa chart of accounts akun kode">
+                        <a href="{{ route('coa.index') }}" class="sub-link d-flex align-items-center mb-1 {{ request()->routeIs('coa.*') ? 'active' : '' }}">
+                            <i class="fa fa-book fa-fw mr-2"></i>
+                            <span>COA</span>
+                        </a>
+                    </li>
                 </ul>
             </li>
-            <li data-search="coa chart of accounts akun kode">
-                <a href="{{ route('coa.index') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('coa.*') ? 'active' : '' }}">
-                    <i class="fa fa-book fa-fw mr-2"></i>
-                    <span>COA</span>
-                </a>
-            </li>
 
+            {{-- 4. Setting (group) --}}
             <li class="has-sub open mt-2" data-search="akun profil password pengaturan">
                 <a href="#" class="menu-link d-flex align-items-center justify-content-between mb-1">
                     <span>
@@ -89,7 +93,7 @@
                 </a>
                 <ul class="sub-menu list-unstyled pl-3 mt-1">
                     <li data-search="profil akun password">
-                        <a href="{{ route('profile.edit') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('profile.edit') ? 'active' : '' }}">
+                        <a href="{{ route('profile.edit') }}" class="sub-link d-flex align-items-center mb-1 {{ request()->routeIs('profile.edit') ? 'active' : '' }}">
                             <i class="fa fa-user-o fa-fw mr-2"></i>
                             <span>Profil &amp; Password</span>
                         </a>

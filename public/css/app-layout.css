@@ -300,3 +300,118 @@ body.sidebar-collapsed .left-sidebar {
         display: none;
     }
 }
+
+/* ============================================
+   DATATABLES SKELETON — LAYOUT FIRST
+   ============================================ */
+#coa-table_wrapper {
+    position: relative;
+}
+
+/* Sembunyikan processing bawaan */
+#coa-table_wrapper .dataTables_processing {
+    display: none !important;
+}
+
+/* Overlay skeleton */
+.dt-skeleton-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 20;
+    background: #ffffff;
+    padding: 8px 0;
+    display: none;
+    pointer-events: none;
+    min-height: 100%;
+}
+
+.dt-skeleton-overlay.is-active {
+    display: block;
+    animation: dt-skeleton-fadein 0.2s ease;
+}
+
+@keyframes dt-skeleton-fadein {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* Baris skeleton meniru <tr> tabel */
+.dt-skeleton-row {
+    display: grid;
+    grid-template-columns: 10% 25% 15% 10% 15% 15% 10%; /* sesuaikan proporsi kolom */
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f8fafc;
+}
+
+.dt-skeleton-row:last-child {
+    border-bottom: none;
+}
+
+/* Blok dasar shimmer */
+.dt-skeleton-block {
+    border-radius: 6px;
+    background: linear-gradient(
+        90deg,
+        #f1f5f9 0%,
+        #e2e8f0 40%,
+        #f1f5f9 80%
+    );
+    background-size: 200% 100%;
+    animation: dt-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Variasi bentuk (Layout First) */
+/* Kode: kotak kecil */
+.dt-skeleton-block.is-code {
+    height: 14px;
+    width: 80%;
+}
+
+/* Nama: 2 baris (judul + subjudul) */
+.dt-skeleton-block.is-name {
+    height: 14px;
+    width: 90%;
+    margin-bottom: 6px;
+}
+.dt-skeleton-block.is-subname {
+    height: 10px;
+    width: 50%;
+}
+
+/* Pill untuk Tipe & Status */
+.dt-skeleton-block.is-pill {
+    height: 22px;
+    width: 70%;
+    border-radius: 99px;
+}
+
+/* User info: 2 baris */
+.dt-skeleton-block.is-user {
+    height: 12px;
+    width: 80%;
+    margin-bottom: 6px;
+}
+.dt-skeleton-block.is-time {
+    height: 9px;
+    width: 60%;
+}
+
+/* Aksi: 3 tombol bulat */
+.dt-skeleton-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+.dt-skeleton-block.is-action-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+@keyframes dt-skeleton-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}

@@ -20,13 +20,14 @@
 
         <div class="soft-card-body">
             {{-- Filter --}}
-            <form method="GET" action="{{ route('coa.index') }}" class="row mb-3">
+            <form id="coa-filter-form" class="row mb-3" onsubmit="return false;">
                 <div class="col-md-5 mb-2">
-                    <input type="text" name="search" class="form-control form-control-sm" style="border-radius: 12px;"
-                        placeholder="Cari nomor atau nama akun..." value="{{ $filters['search'] ?? '' }}">
+                    <input type="text" name="search" id="filter-search" class="form-control form-control-sm"
+                        style="border-radius: 12px;" placeholder="Cari nomor atau nama akun..."
+                        value="{{ $filters['search'] ?? '' }}">
                 </div>
                 <div class="col-md-4 mb-2">
-                    <select name="type" class="form-control form-control-sm" style="border-radius: 12px;">
+                    <select name="type" id="filter-type" class="form-control form-control-sm" style="border-radius: 12px;">
                         <option value="">-- Semua Tipe --</option>
                         @foreach (['asset' => 'Asset', 'liability' => 'Liability', 'equity' => 'Equity', 'income' => 'Income', 'expense' => 'Expense'] as $val => $label)
                             <option value="{{ $val }}" {{ ($filters['type'] ?? '') === $val ? 'selected' : '' }}>{{ $label }}</option>
@@ -34,15 +35,45 @@
                     </select>
                 </div>
                 <div class="col-md-3 mb-2 d-flex">
-                    <button type="submit" class="btn btn-sm btn-soft-blue mr-2">
+                    <button type="button" id="btn-filter" class="btn btn-sm btn-soft-blue mr-2">
                         <i class="fa fa-filter mr-1"></i>Filter
                     </button>
-                    <a href="{{ route('coa.index') }}" class="btn btn-sm btn-light border" style="border-radius: 12px;">Reset</a>
+                    <button type="button" id="btn-reset" class="btn btn-sm btn-light border" style="border-radius: 12px;">Reset</button>
                 </div>
             </form>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 small">
+
+            <div class="table-responsive" style="position: relative;">
+
+                {{-- SKELETON AWAL — tampil sebelum DataTables load --}}
+                <div id="coa-skeleton-init" class="dt-skeleton-overlay is-active">
+                    @for ($i = 0; $i < 10; $i++)
+                        <div class="dt-skeleton-row">
+                            <div><div class="dt-skeleton-block is-code"></div></div>
+                            <div>
+                                <div class="dt-skeleton-block is-name"></div>
+                                <div class="dt-skeleton-block is-subname"></div>
+                            </div>
+                            <div><div class="dt-skeleton-block is-pill"></div></div>
+                            <div><div class="dt-skeleton-block is-pill"></div></div>
+                            <div>
+                                <div class="dt-skeleton-block is-user"></div>
+                                <div class="dt-skeleton-block is-time"></div>
+                            </div>
+                            <div>
+                                <div class="dt-skeleton-block is-user"></div>
+                                <div class="dt-skeleton-block is-time"></div>
+                            </div>
+                            <div class="dt-skeleton-actions">
+                                <div class="dt-skeleton-block is-action-btn"></div>
+                                <div class="dt-skeleton-block is-action-btn"></div>
+                                <div class="dt-skeleton-block is-action-btn"></div>
+                            </div>
+                        </div>
+                    @endfor
+                </div>
+
+                <table id="coa-table" class="table table-hover align-middle mb-0 small" style="width:100%;">
                     <thead class="thead-light">
                         <tr>
                             <th>Kode</th>
@@ -54,78 +85,9 @@
                             <th class="text-right" style="min-width: 175px;">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @forelse ($coas as $coa)
-                            <tr>
-                                <td class="font-weight-bold text-nowrap">{{ $coa->number }}</td>
-                                <td>
-                                    <div class="font-weight-semibold">{{ $coa->name }}</div>
-                                    @if ($coa->group_id)
-                                        <span class="text-muted" style="font-size: 0.75rem;">Group #{{ $coa->group_id }} · {{ strtoupper($coa->normal_balance) }}</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <span class="badge badge-pill px-2 py-1" style="background:#e0f2fe; color:#0284c7;">
-                                        {{ ucfirst($coa->type) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    @if ($coa->is_active)
-                                        <span class="badge badge-pill px-2 py-1" style="background:#d1fae5; color:#059669;">Aktif</span>
-                                    @else
-                                        <span class="badge badge-pill px-2 py-1" style="background:#f1f5f9; color:#64748b;">Nonaktif</span>
-                                    @endif
-                                </td>
-                                <td class="text-nowrap">
-                                    <div class="font-weight-semibold">{{ $coa->creator->name ?? 'Sistem' }}</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">
-                                        <i class="fa fa-clock-o mr-1"></i>{{ $coa->created_at ? $coa->created_at->format('d M Y H:i') : '-' }}
-                                    </div>
-                                </td>
-                                <td class="text-nowrap">
-                                    <div class="font-weight-semibold">{{ $coa->updater->name ?? ($coa->creator->name ?? 'Sistem') }}</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">
-                                        <i class="fa fa-clock-o mr-1"></i>{{ $coa->updated_at ? $coa->updated_at->format('d M Y H:i') : '-' }}
-                                    </div>
-                                </td>
-                                <td class="text-right text-nowrap">
-                                    <button type="button"
-                                        class="btn btn-sm btn-soft-blue btn-history"
-                                        data-toggle="modal"
-                                        data-target="#coaHistoryModal"
-                                        data-coa-id="{{ $coa->id }}"
-                                        data-coa-number="{{ $coa->number }}"
-                                        data-coa-name="{{ $coa->name }}"
-                                        title="Lihat History">
-                                        <i class="fa fa-history"></i>
-                                    </button>
-
-                                    <a href="{{ route('coa.edit', $coa) }}" class="btn btn-sm btn-soft-yellow" title="Edit">
-                                        <i class="fa fa-pencil"></i>
-                                    </a>
-
-                                    <form action="{{ route('coa.destroy', $coa) }}" method="POST" class="d-inline"
-                                        onsubmit="return confirm('Hapus COA {{ $coa->number }} - {{ $coa->name }}?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-light border text-danger" style="border-radius: 12px;" title="Hapus">
-                                            <i class="fa fa-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="text-center text-muted py-4">Belum ada data COA.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody></tbody>
                 </table>
-            </div>
-
-            <div class="mt-3">
-                {{ $coas->links() }}
-            </div>
+            </div>            
         </div>
     </div>
 
@@ -155,59 +117,207 @@
     </div>
 @endsection
 
+@section('style')
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
+    <style>
+        #coa-table_wrapper .dataTables_length select,
+        #coa-table_wrapper .dataTables_filter input {
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+        #coa-table_wrapper .dataTables_filter input:focus,
+        #coa-table_wrapper .dataTables_length select:focus {
+            outline: none;
+            border-color: #fbbf24;
+            box-shadow: 0 0 0 2px #fef3c7;
+        }
+        #coa-table_wrapper .dataTables_info,
+        #coa-table_wrapper .dataTables_length,
+        #coa-table_wrapper .dataTables_filter {
+            font-size: .875rem;
+            color: #475569;
+        }
+        #coa-table_wrapper .dataTables_filter {
+            display: none;
+        }
+        #coa-table tbody td {
+            vertical-align: middle;
+        }
+    </style>
+@endsection
+
 @section('script')
-@php
-    $coaLogsMap = $coas->getCollection()->mapWithKeys(function ($item) {
-        return [
-            $item->id => $item->logs->map(function ($log) {
-                return [
-                    'action' => $log->action,
-                    'user_name' => $log->user->name ?? 'Sistem',
-                    'user_username' => $log->user->username ?? null,
-                    'time' => $log->created_at ? $log->created_at->format('d M Y H:i:s') : '-',
-                    'changes' => $log->changes ?? [],
-                ];
-            })->values()->all(),
-        ];
-    })->all();
-@endphp
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
 
-<script>
-    (function () {
-        const COA_LOGS = @json($coaLogsMap);
-        const modalBody = document.getElementById('coaHistoryBody');
-        const subtitleEl = document.getElementById('historyCoaSubtitle');
-
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '-';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        function formatVal(val) {
-            if (val === null || val === undefined || val === '') return '<span class="text-muted font-italic">kosong</span>';
-            if (typeof val === 'boolean') return val ? 'Ya (Aktif)' : 'Tidak (Nonaktif)';
-            return escapeHtml(val);
-        }
-
-        document.querySelectorAll('.btn-history').forEach((btn) => {
-            btn.addEventListener('click', function () {
-                const coaId = this.getAttribute('data-coa-id') || '';
-                const number = this.getAttribute('data-coa-number') || '';
-                const name = this.getAttribute('data-coa-name') || '';
-                subtitleEl.textContent = number + ' — ' + name;
-
-                const logs = Array.isArray(COA_LOGS[coaId]) ? COA_LOGS[coaId] : [];
-
-                if (!logs.length) {
-                    modalBody.innerHTML = '<p class="text-muted small mb-0">Belum ada log perubahan tercatat untuk akun ini.</p>';
-                    return;
+    <script>
+        (function () {
+            const table = $('#coa-table').DataTable({
+                processing: true,
+                serverSide: true,
+                responsive: true,
+                autoWidth: false,
+                pageLength: 10,
+                lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                order: [[0, 'asc']],
+                ajax: {
+                    url: "{{ route('coa.data') }}",
+                    type: 'GET',
+                    data: function (d) {
+                        d.search_value = $('#filter-search').val();
+                        d.type = $('#filter-type').val();
+                    }
+                },
+                columns: [
+                    { data: 'number', name: 'number' },
+                    { data: 'name', name: 'name' },
+                    { data: 'type', name: 'type' },
+                    { data: 'is_active', name: 'is_active' },
+                    { data: 'creator_info', name: 'creator.name', orderable: false, searchable: false },
+                    { data: 'updater_info', name: 'updater.name', orderable: false, searchable: false },
+                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-right' },
+                ],
+                language: {
+                    emptyTable: 'Belum ada data COA.',
+                    info: 'Menampilkan _START_–_END_ dari _TOTAL_ akun',
+                    infoEmpty: 'Tidak ada data',
+                    infoFiltered: '(difilter dari _MAX_ total)',
+                    lengthMenu: 'Tampilkan _MENU_ baris',
+                    paginate: {
+                        previous: '&laquo;',
+                        next: '&raquo;'
+                    }
                 }
+            });
 
-                const html = logs.map((log) => {
+            // ============================================================
+            // SKELETON LOADING
+            // ============================================================
+            const $wrapper = $('#coa-table_wrapper');
+
+            const $skeleton = $('<div class="dt-skeleton-overlay"></div>');
+            $wrapper.append($skeleton);
+
+            function buildSkeletonRows(count) {
+                let html = '';
+                for (let i = 0; i < count; i++) {
+                    html += '<div class="dt-skeleton-row">'
+                        // Kolom 1: Kode
+                        + '  <div><div class="dt-skeleton-block is-code"></div></div>'
+                        // Kolom 2: Nama Akun (judul + subjudul)
+                        + '  <div>'
+                        + '    <div class="dt-skeleton-block is-name"></div>'
+                        + '    <div class="dt-skeleton-block is-subname"></div>'
+                        + '  </div>'
+                        // Kolom 3: Tipe (pill)
+                        + '  <div><div class="dt-skeleton-block is-pill"></div></div>'
+                        // Kolom 4: Status (pill)
+                        + '  <div><div class="dt-skeleton-block is-pill"></div></div>'
+                        // Kolom 5: Dibuat Oleh (user + waktu)
+                        + '  <div>'
+                        + '    <div class="dt-skeleton-block is-user"></div>'
+                        + '    <div class="dt-skeleton-block is-time"></div>'
+                        + '  </div>'
+                        // Kolom 6: Terakhir Update (user + waktu)
+                        + '  <div>'
+                        + '    <div class="dt-skeleton-block is-user"></div>'
+                        + '    <div class="dt-skeleton-block is-time"></div>'
+                        + '  </div>'
+                        // Kolom 7: Aksi (3 tombol)
+                        + '  <div class="dt-skeleton-actions">'
+                        + '    <div class="dt-skeleton-block is-action-btn"></div>'
+                        + '    <div class="dt-skeleton-block is-action-btn"></div>'
+                        + '    <div class="dt-skeleton-block is-action-btn"></div>'
+                        + '  </div>'
+                        + '</div>';
+                }
+                return html;
+            }
+
+            $('#coa-table').on('preXhr.dt', function () {
+                const rows = table.page.len() || 10;
+                $skeleton.html(buildSkeletonRows(Math.min(rows, 10))).addClass('is-active');
+                window._skeletonShownAt = Date.now();
+            });
+
+            $('#coa-table').on('xhr.dt', function () {
+                const elapsed = Date.now() - (window._skeletonShownAt || 0);
+                const minVisible = 300; // ms
+                const delay = Math.max(0, minVisible - elapsed);
+
+                setTimeout(function () {
+                    $skeleton.removeClass('is-active');
+                    const $initSkel = $('#coa-skeleton-init');
+                    if ($initSkel.length) {
+                        $initSkel.fadeOut(150, function () { $(this).remove(); });
+                    }
+                }, delay + 100);
+            });
+
+            // ============================================================
+            // FILTER
+            // ============================================================
+            $('#btn-filter').on('click', function () {
+                table.ajax.reload();
+            });
+
+            $('#filter-search').on('keypress', function (e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    table.ajax.reload();
+                }
+            });
+
+            $('#filter-type').on('change', function () {
+                table.ajax.reload();
+            });
+
+            $('#btn-reset').on('click', function () {
+                $('#filter-search').val('');
+                $('#filter-type').val('');
+                table.ajax.reload();
+            });
+
+            // ============================================================
+            // MODAL HISTORY
+            // ============================================================
+            $('#coa-table tbody').on('click', '.btn-history', function () {
+                const coaId = $(this).data('coa-id');
+                const number = $(this).data('coa-number');
+                const name = $(this).data('coa-name');
+
+                $('#historyCoaSubtitle').text(number + ' — ' + name);
+                $('#coaHistoryBody').html('<p class="text-muted small mb-0"><i class="fa fa-spinner fa-spin mr-1"></i>Memuat riwayat...</p>');
+
+                $.get("{{ url('coa') }}/" + coaId + "/logs", function (logs) {
+                    if (!Array.isArray(logs) || !logs.length) {
+                        $('#coaHistoryBody').html('<p class="text-muted small mb-0">Belum ada log perubahan tercatat untuk akun ini.</p>');
+                        return;
+                    }
+                    $('#coaHistoryBody').html(renderLogs(logs));
+                }).fail(function () {
+                    $('#coaHistoryBody').html('<p class="text-danger small mb-0">Gagal memuat riwayat.</p>');
+                });
+            });
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return '-';
+                return String(str)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function formatVal(val) {
+                if (val === null || val === undefined || val === '') return '<span class="text-muted font-italic">kosong</span>';
+                if (typeof val === 'boolean') return val ? 'Ya (Aktif)' : 'Tidak (Nonaktif)';
+                return escapeHtml(val);
+            }
+
+            function renderLogs(logs) {
+                return logs.map(function (log) {
                     const isCreate = log.action === 'created';
                     const isDelete = log.action === 'deleted';
                     const badgeStyle = isCreate
@@ -217,13 +327,13 @@
 
                     let changesHtml = '';
                     if (!isCreate && log.changes && typeof log.changes === 'object') {
-                        const rows = Object.entries(log.changes).map(([field, diff]) => {
+                        const rows = Object.entries(log.changes).map(function (entry) {
+                            const field = entry[0], diff = entry[1];
                             return '<li class="mb-1"><strong>' + escapeHtml(field) + '</strong>: '
                                 + '<span class="text-danger">' + formatVal(diff.old) + '</span>'
                                 + ' <i class="fa fa-long-arrow-right mx-1 text-muted"></i> '
                                 + '<span class="text-success font-weight-semibold">' + formatVal(diff.new) + '</span></li>';
                         }).join('');
-
                         if (rows) {
                             changesHtml = '<ul class="list-unstyled small mb-0 mt-2 pl-2 border-left" style="border-color:#e2e8f0 !important;">' + rows + '</ul>';
                         }
@@ -241,10 +351,7 @@
                         + changesHtml
                         + '</div>';
                 }).join('');
-
-                modalBody.innerHTML = html;
-            });
-        });
-    })();
-</script>
+            }
+        })();
+    </script>
 @endsection
