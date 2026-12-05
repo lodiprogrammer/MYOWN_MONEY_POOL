@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -17,6 +16,11 @@ class ProfileController extends Controller
         $groups = $user->groups()->orderBy('name')->get();
 
         return view('profile.edit', [
+            'title' => 'Profil & Password',
+            'breadcrumbs' => [
+                route('dashboard') => 'Dashboard',
+                'Profil & Password',
+            ],
             'user' => $user,
             'groups' => $groups,
         ]);
@@ -59,7 +63,7 @@ class ProfileController extends Controller
         ]);
 
         $request->user()->update([
-            'password' => $validated['password'], // otomatis di-hash karena cast 'hashed'
+            'password' => $validated['password'],
         ]);
 
         return back()->with('status', 'password-updated');

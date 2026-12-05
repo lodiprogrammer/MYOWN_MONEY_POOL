@@ -13,7 +13,11 @@ class DashboardController extends Controller
         $groups = $user->groups()->orderBy('name')->get();
         $activeGroup = $groups->firstWhere('name', 'house1') ?? $groups->first();
 
-        return view('dashboard', [
+        return view('dashboard.index', [
+            'title' => 'Dashboard',
+            'breadcrumbs' => [
+                'Dashboard',
+            ],
             'user' => $user,
             'activeGroup' => $activeGroup,
             'roleInGroup' => $activeGroup?->pivot?->role,

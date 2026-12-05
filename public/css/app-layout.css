@@ -1,0 +1,302 @@
+/* ==========================================================================
+   MYOWN_MONEY_POOL — Soft UI (Warm Yellow & Soft Blue Palette)
+   ========================================================================== */
+
+:root {
+    --page-bg: #fafaf9;
+    --surface-bg: #ffffff;
+    --sidebar-bg: #ffffff;
+    --border-soft: #f1f5f9;
+    --text-primary: #1e293b;
+    --text-muted: #64748b;
+
+    --soft-yellow: #fde68a;
+    --soft-yellow-accent: #f59e0b;
+    --soft-yellow-pill: #ffedd5;
+    --soft-blue: #bae6fd;
+    --soft-blue-accent: #0284c7;
+    --soft-mint: #a7f3d0;
+    --soft-mint-accent: #059669;
+
+    --radius-card: 20px;
+    --radius-pill: 14px;
+    --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: var(--page-bg) !important;
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.925rem;
+}
+
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* ==========================================================================
+   Sidebar Kiri (Putih Soft + Pill Kuning Lembut)
+   ========================================================================== */
+.left-sidebar {
+    width: 240px;
+    min-width: 240px;
+    flex-shrink: 0;
+    background-color: var(--sidebar-bg);
+    color: var(--text-primary);
+    border-right: 1px solid #f1f5f9;
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease, min-width 0.2s ease, transform 0.22s ease, padding 0.2s ease;
+    z-index: 1045;
+}
+
+body.sidebar-collapsed .left-sidebar {
+    width: 0;
+    min-width: 0;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden;
+    border-right: 0;
+}
+
+.brand-link {
+    color: var(--text-primary) !important;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none !important;
+}
+
+.brand-badge-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background-color: var(--soft-yellow-pill);
+    color: var(--soft-yellow-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-heading {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 0 12px;
+    margin-bottom: 8px;
+}
+
+.menu-link {
+    color: var(--text-muted) !important;
+    font-size: 0.88rem;
+    font-weight: 500;
+    border-radius: var(--radius-pill);
+    padding: 9px 12px !important;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.menu-link:hover {
+    background-color: #f8fafc;
+    color: var(--text-primary) !important;
+}
+
+.menu-link.active {
+    background-color: var(--soft-yellow-pill) !important;
+    color: var(--text-primary) !important;
+    font-weight: 600;
+}
+
+.has-sub .caret {
+    font-size: 0.72rem;
+    transition: transform 0.2s ease;
+}
+
+.has-sub.open > .menu-link .caret {
+    transform: rotate(180deg);
+}
+
+.sub-menu {
+    display: none;
+}
+
+.has-sub.open > .sub-menu {
+    display: block;
+}
+
+.sub-menu a {
+    color: var(--text-muted) !important;
+    font-size: 0.84rem;
+    border-radius: 12px;
+    padding: 7px 12px !important;
+    text-decoration: none !important;
+}
+
+.sub-menu a:hover {
+    background-color: #f8fafc;
+    color: var(--text-primary) !important;
+}
+
+.sub-menu a.active {
+    background-color: #e0f2fe !important;
+    color: var(--soft-blue-accent) !important;
+    font-weight: 600;
+}
+
+.sidebar-info-box {
+    margin-top: auto;
+    background: linear-gradient(160deg, #fffbeb 0%, #ffedd5 100%);
+    border: 1px solid #fde68a;
+    border-radius: 16px;
+    padding: 14px;
+}
+
+/* ==========================================================================
+   Main Panel & Topbar Soft
+   ========================================================================== */
+.main-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    border-bottom: 1px solid #f1f5f9 !important;
+    padding: 12px 24px;
+}
+
+.page-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.page-subtitle {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+    content: "»";
+    color: #94a3b8;
+}
+
+/* Soft Cards & Metric Tiles */
+.soft-card {
+    background-color: var(--surface-bg);
+    border: 1px solid #f1f5f9;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+}
+
+.soft-card-header {
+    background: transparent;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 16px 20px;
+}
+
+.soft-card-body {
+    padding: 20px;
+}
+
+.stat-tile {
+    border-radius: 18px;
+    padding: 18px;
+    color: var(--text-primary);
+    border: 1px solid rgba(15, 23, 42, 0.04);
+}
+
+.stat-tile-yellow {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+}
+
+.stat-tile-blue {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+}
+
+.stat-tile-mint {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+}
+
+.btn-soft-yellow {
+    background-color: var(--soft-yellow);
+    color: var(--text-primary);
+    border: 1px solid #fcd34d;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.btn-soft-yellow:hover {
+    background-color: #fcd34d;
+    color: var(--text-primary);
+}
+
+.btn-soft-blue {
+    background-color: #e0f2fe;
+    color: var(--soft-blue-accent);
+    border: 1px solid #bae6fd;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.btn-soft-blue:hover {
+    background-color: #bae6fd;
+    color: #0369a1;
+}
+
+.right-rail {
+    width: 285px;
+    flex-shrink: 0;
+}
+
+.app-footer {
+    background-color: var(--surface-bg);
+    border-top: 1px solid #f1f5f9 !important;
+    color: var(--text-muted);
+}
+
+/* Mobile Drawer */
+.sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    .left-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        height: 100vh;
+        transform: translateX(-100%);
+    }
+
+    body.mobile-sidebar-active .left-sidebar {
+        transform: translateX(0);
+    }
+
+    body.mobile-sidebar-active .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background-color: rgba(15, 23, 42, 0.35);
+        z-index: 1040;
+    }
+}
+
+@media (max-width: 1199.98px) {
+    .right-rail {
+        display: none;
+    }
+}
