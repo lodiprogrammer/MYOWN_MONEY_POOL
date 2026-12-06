@@ -165,6 +165,90 @@
                     applySoftTheme(localStorage.getItem('moneypool_soft_accent') || '#ffedd5', this.value);
                 });
             }
+
+            function stripThousands(val) {
+        if (val === null || val === undefined) return '';
+        return String(val).replace(/[^\d-]/g, '');
+    }
+
+    function formatDots(val) {
+        const clean = stripThousands(val);
+        if (!clean || clean === '-') return clean;
+        const neg = clean.startsWith('-');
+        const digits = neg ? clean.slice(1) : clean;
+        if (!digits) return neg ? '-' : '';
+        const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return neg ? '-' + formatted : formatted;
+    }
+
+    window.MoneyInput = {
+        toInt: function (val) {
+            const n = parseInt(stripThousands(val), 10);
+            return Number.isNaN(n) ? 0 : n;
+        },
+        format: formatDots,
+        initElement: function (el) {
+            if (!el || el.dataset.moneyBound === '1') return;
+            el.dataset.moneyBound = '1';
+            el.setAttribute('inputmode', 'numeric');
+            el.setAttribute('autocomplete', 'off');
+
+            if (el.value !== '') {
+                el.value = formatDots(el.value);
+            }
+
+            el.addEventListener('input', function () {
+                const start = this.selectionStart || 0;
+                const oldLen = this.value.length;
+                const formatted = formatDots(this.value);
+                this.value = formatted;
+                const newLen = formatted.length;
+                const nextPos = Math.max(0, start + (newLen - oldLen));
+                try {
+                    this.setSelectionRange(nextPos, nextPos);
+                } catch (e) {}
+            });
+
+            el.addEventListener('blur', function () {
+                if (this.value.trim() === '' || this.value === '-') {
+                    this.value = '0';
+                } else {
+                    this.value = formatDots(this.value);
+                }
+            });
+        },
+        scan: function (root) {
+            const scope = root || document;
+            scope.querySelectorAll('input.money-input').forEach(function (el) {
+                window.MoneyInput.initElement(el);
+            });
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        window.MoneyInput.scan(document);
+
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+            const inputs = form.querySelectorAll('input.money-input');
+            if (!inputs.length) return;
+
+            const backups = [];
+            inputs.forEach(function (el) {
+                backups.push({ el: el, formatted: el.value });
+                el.value = String(window.MoneyInput.toInt(el.value));
+            });
+
+            setTimeout(function () {
+                if (e.defaultPrevented) {
+                    backups.forEach(function (b) {
+                        b.el.value = b.formatted;
+                    });
+                }
+            }, 0);
+        }, true);
+    });
         })();
         
 document.addEventListener('DOMContentLoaded', function () {

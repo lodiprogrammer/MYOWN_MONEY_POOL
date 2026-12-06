@@ -5,6 +5,8 @@ use App\Http\Controllers\CoaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AccountMutationController;
+use App\Http\Controllers\GeneralLedgerController;
 
 /*
 |--------------------------------------------------------------------------
@@ -48,4 +50,14 @@ Route::middleware('auth')->group(function () {
     Route::get('coa/{coa}/logs', [CoaController::class, 'logs'])->name('coa.logs');
 
     Route::resource('coa', CoaController::class)->except(['show']);
+
+    Route::get('account-mutation/data', [AccountMutationController::class, 'data'])
+        ->name('account-mutation.data');
+    Route::get('account-mutation/{accountMutation}/logs', [AccountMutationController::class, 'logs'])
+        ->name('account-mutation.logs');
+    Route::resource('account-mutation', AccountMutationController::class)
+        ->except(['show']);
+
+    Route::get('general-ledger', [GeneralLedgerController::class, 'index'])->name('general-ledger.index');
+    Route::get('general-ledger/print', [GeneralLedgerController::class, 'print'])->name('general-ledger.print');
 });
