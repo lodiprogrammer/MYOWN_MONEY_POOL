@@ -26,7 +26,6 @@
         <div class="judul2">
             {{ $groupName ?? 'MYOWN_MONEY_POOL' }}<br>
             GENERAL LEDGER<br>
-            {{ $data['chartOfAccount'] ?? 'ALL' }}<br>
             PERIODE <b>{{ strtoupper($data['dates'] ?? '') }}</b>
         </div>
         <hr style="border-top: 2px double #000; margin-top: 10px;">

@@ -57,7 +57,6 @@ Route::middleware('auth')->group(function () {
         ->name('account-mutation.logs');
     Route::resource('account-mutation', AccountMutationController::class)
         ->except(['show']);
-
     Route::get('general-ledger', [GeneralLedgerController::class, 'index'])->name('general-ledger.index');
     Route::get('general-ledger/print', [GeneralLedgerController::class, 'print'])->name('general-ledger.print');
 });

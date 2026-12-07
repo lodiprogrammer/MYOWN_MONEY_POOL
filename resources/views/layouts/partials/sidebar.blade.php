@@ -31,21 +31,6 @@
                 </a>
             </li>
 
-            {{-- 2. Tambah Cepat --}}
-            <li data-search="tambah cepat input transaksi">
-                <a href="{{ route('account-mutation.index') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('account-mutation.*') ? 'active' : '' }}" class="menu-link d-flex align-items-center mb-1">
-                    <i class="fa fa-plus-circle fa-fw mr-2"></i>
-                    <span>Tambah Cepat</span>
-                </a>
-            </li>
-            
-            {{-- <li data-search="riwayat daftar transaksi mutasi account mutation">
-                <a href="{{ route('account-mutation.index') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('account-mutation.*') ? 'active' : '' }}">
-                    <i class="fa fa-circle-o fa-fw mr-2"></i>
-                    <span>Transaksi</span>
-                </a>
-            </li>             --}}
-
             {{-- 3. Keuangan (group) — COA masuk di sini --}}
             <li class="has-sub open mt-2" data-search="keuangan pools akun kategori transaksi coa chart of accounts">
                 <a href="#" class="menu-link d-flex align-items-center justify-content-between mb-1">
@@ -56,6 +41,25 @@
                     <i class="fa fa-chevron-down caret"></i>
                 </a>
                 <ul class="sub-menu list-unstyled pl-3 mt-1">
+                    <li data-search="riwayat daftar transaksi mutasi">
+                        <a href="{{ route('account-mutation.index') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('account-mutation.*') ? 'active' : '' }}" class="sub-link d-flex align-items-center mb-1">
+                            <i class="fa fa-money fa-fw mr-2"></i>
+                            <span>Transaksi Mutasi</span>
+                        </a>
+                    </li>
+                    
+                    <li data-search="general ledger buku besar jurnal laporan">
+                        <a href="{{ route('general-ledger.index') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('general-ledger.*') ? 'active' : '' }}"  class="sub-link d-flex align-items-center mb-1">
+                            <i class="fa fa-file-text-o fa-fw mr-2"></i>
+                            <span>General Ledger</span>
+                        </a>
+                    </li>                    
+                    <li data-search="coa chart of accounts akun kode">
+                        <a href="{{ route('coa.index') }}" class="sub-link d-flex align-items-center mb-1 {{ request()->routeIs('coa.*') ? 'active' : '' }}">
+                            <i class="fa fa-book fa-fw mr-2"></i>
+                            <span>COA</span>
+                        </a>
+                    </li>                    
                     <li data-search="pools dana darurat buy home target">
                         <a href="#pools" class="sub-link d-flex align-items-center mb-1">
                             <i class="fa fa-circle-o fa-fw mr-2"></i>
@@ -72,24 +76,6 @@
                         <a href="#categories" class="sub-link d-flex align-items-center mb-1">
                             <i class="fa fa-circle-o fa-fw mr-2"></i>
                             <span>Kategori</span>
-                        </a>
-                    </li>
-                    <li data-search="riwayat daftar transaksi mutasi">
-                        <a href="#transactions" class="sub-link d-flex align-items-center mb-1">
-                            <i class="fa fa-circle-o fa-fw mr-2"></i>
-                            <span>Transaksi</span>
-                        </a>
-                    </li>
-                    <li data-search="general ledger buku besar jurnal laporan">
-                        <a href="{{ route('general-ledger.index') }}" class="d-flex align-items-center mb-1 {{ request()->routeIs('general-ledger.*') ? 'active' : '' }}"  class="sub-link d-flex align-items-center mb-1">
-                            <i class="fa fa-file-text-o fa-fw mr-2"></i>
-                            <span>General Ledger</span>
-                        </a>
-                    </li>                    
-                    <li data-search="coa chart of accounts akun kode">
-                        <a href="{{ route('coa.index') }}" class="sub-link d-flex align-items-center mb-1 {{ request()->routeIs('coa.*') ? 'active' : '' }}">
-                            <i class="fa fa-book fa-fw mr-2"></i>
-                            <span>COA</span>
                         </a>
                     </li>
                 </ul>

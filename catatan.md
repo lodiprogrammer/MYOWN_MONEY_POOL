@@ -270,3 +270,18 @@ Paket Pendukung & Deployment VPS (dompdf, log-viewer, lokalisasi aset, Nginx, HT
 
 Ringkasan Singkat (1 Paragraf untuk Header Docs)
 Update 5 Des 2026 (Sore/Malam): Modul COA telah di-upgrade menjadi DataTables Server-Side dengan filter AJAX, dilengkapi Layout-First Skeleton Loading yang muncul saat refresh maupun navigasi, serta Global Progress Bar Component (<x-progress-bar>) yang siap dipakai di seluruh aplikasi. Sidebar dirapikan (COA masuk submenu Keuangan), bug kritis migration & route duplikat telah diperbaiki, dan jQuery Slim diganti jQuery penuh agar $.ajax berfungsi. Fondasi UI/UX kini siap untuk modul Pools & Transaksi berikutnya.
+
+
+
+## database di server
+CREATE DATABASE IF NOT EXISTS myown_money
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'money_pool_user'@'127.0.0.1' IDENTIFIED BY 'unico@123';
+CREATE USER IF NOT EXISTS 'money_pool_user'@'localhost' IDENTIFIED BY 'unico@123';
+
+GRANT ALL PRIVILEGES ON myown_money.* TO 'money_pool_user'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON myown_money.* TO 'money_pool_user'@'localhost';
+
+FLUSH PRIVILEGES;

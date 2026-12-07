@@ -1,5 +1,60 @@
 @extends('layouts.app')
 
+@section('style')
+<style>
+    .coa-ac-wrap {
+        position: relative;
+    }
+
+    .coa-ac-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 1050;
+        display: none;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        margin-top: 3px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+    }
+
+    .coa-ac-option {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        text-align: left;
+        background: #ffffff;
+        border: 0;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        color: #1e293b;
+        cursor: pointer;
+    }
+
+    .coa-ac-option:last-child {
+        border-bottom: 0;
+    }
+
+    .coa-ac-option:hover,
+    .coa-ac-option.active {
+        background: #fef9c3;
+        color: #0f172a;
+    }
+
+    .coa-ac-empty {
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        color: #64748b;
+        background: #ffffff;
+    }
+</style>
+@endsection
+
 @section('content')
     @php
         $isEdit = isset($mutation) && $mutation->exists;
@@ -157,7 +212,12 @@
 (function ($) {
     const COA_ITEMS = @json($coaList);
     const INITIAL_ROWS = @json($initialRows);
+    const MAX_AUTOCOMPLETE = 5;
     const tbody = $('#table-mutation-detail tbody');
+
+    // Menu floating tunggal di body agar tidak pernah terpotong table-responsive / soft-card
+    const $floatingMenu = $('<div id="floating-coa-menu" class="coa-ac-menu" style="position:fixed; z-index:9999; display:none;"></div>').appendTo('body');
+    let activeTarget = null; // { $search, $select, $numInput }
 
     function toMoney(val) {
         return window.MoneyInput ? window.MoneyInput.toInt(val) : (parseInt(String(val || '0').replace(/\D/g, ''), 10) || 0);
@@ -172,6 +232,12 @@
         return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function findCoaById(id) {
+        return COA_ITEMS.find(function (c) {
+            return String(c.id) === String(id);
+        }) || null;
+    }
+
     function buildCoaOptions(selectedId) {
         let opts = '<option value="">-- Pilih COA --</option>';
         COA_ITEMS.forEach(function (c) {
@@ -179,6 +245,119 @@
             opts += `<option value="${c.id}" data-number="${escapeAttr(c.number)}"${sel}>${escapeAttr(c.number)} — ${escapeAttr(c.name)}</option>`;
         });
         return opts;
+    }
+
+    function positionFloatingMenu($input) {
+        if (!$input || !$input.length) return;
+        const rect = $input[0].getBoundingClientRect();
+        const menuWidth = Math.max(rect.width, 280);
+        let left = rect.left;
+
+        if (left + menuWidth > window.innerWidth - 12) {
+            left = Math.max(12, window.innerWidth - menuWidth - 12);
+        }
+
+        $floatingMenu.css({
+            position: 'fixed',
+            top: (rect.bottom + 3) + 'px',
+            left: left + 'px',
+            width: menuWidth + 'px',
+            zIndex: 9999
+        });
+    }
+
+    function hideFloatingMenu() {
+        $floatingMenu.hide().empty();
+        activeTarget = null;
+    }
+
+    function renderFloatingMenu(target, query) {
+        activeTarget = target;
+        const q = String(query || '').trim().toLowerCase();
+        const matches = COA_ITEMS.filter(function (c) {
+            if (!q) return true;
+            return String(c.number || '').toLowerCase().includes(q) ||
+                   String(c.name || '').toLowerCase().includes(q);
+        }).slice(0, MAX_AUTOCOMPLETE);
+
+        $floatingMenu.empty();
+
+        if (!matches.length) {
+            $floatingMenu.append('<div class="coa-ac-empty">Tidak ada akun COA cocok</div>');
+            positionFloatingMenu(target.$search);
+            $floatingMenu.show();
+            return;
+        }
+
+        matches.forEach(function (c, idx) {
+            const activeCls = idx === 0 ? ' active' : '';
+            const btn = $(`
+                <button type="button" class="coa-ac-option${activeCls}" data-id="${escapeAttr(c.id)}">
+                    <span><strong>${escapeAttr(c.number)}</strong> — ${escapeAttr(c.name)}</span>
+                </button>
+            `);
+            $floatingMenu.append(btn);
+        });
+
+        positionFloatingMenu(target.$search);
+        $floatingMenu.show();
+    }
+
+    $floatingMenu.on('mousedown', '.coa-ac-option', function (e) {
+        e.preventDefault();
+        if (!activeTarget) return;
+
+        const coa = findCoaById($(this).data('id'));
+        if (!coa) return;
+
+        activeTarget.$select.val(String(coa.id)).trigger('change');
+        activeTarget.$numInput.val(coa.number || '');
+        activeTarget.$search.val(`${coa.number} — ${coa.name}`);
+        hideFloatingMenu();
+    });
+
+    function bindRowAutocomplete($row, initialCoaId) {
+        const target = {
+            $search: $row.find('.row-coa-search'),
+            $select: $row.find('.row-coa'),
+            $numInput: $row.find('.row-number')
+        };
+
+        const initialCoa = findCoaById(initialCoaId);
+        if (initialCoa) {
+            target.$search.val(`${initialCoa.number} — ${initialCoa.name}`);
+            if (!target.$numInput.val()) {
+                target.$numInput.val(initialCoa.number || '');
+            }
+        }
+
+        target.$search.on('focus', function () {
+            renderFloatingMenu(target, $(this).val());
+        });
+
+        target.$search.on('input', function () {
+            const val = $(this).val();
+            const currentCoa = findCoaById(target.$select.val());
+            const expectedLabel = currentCoa ? `${currentCoa.number} — ${currentCoa.name}` : '';
+
+            if (!currentCoa || val.trim() !== expectedLabel.trim()) {
+                target.$select.val('').trigger('change');
+                target.$numInput.val('');
+            }
+            renderFloatingMenu(target, val);
+        });
+
+        target.$search.on('keydown', function (e) {
+            if (e.key === 'Enter' && $floatingMenu.is(':visible')) {
+                const $first = $floatingMenu.find('.coa-ac-option').first();
+                if ($first.length) {
+                    e.preventDefault();
+                    $first.trigger('mousedown');
+                }
+            } else if (e.key === 'Escape') {
+                hideFloatingMenu();
+            }
+        });
     }
 
     function addRow(data = {}) {
@@ -194,9 +373,13 @@
                         value="${escapeAttr(data.account_number || '')}" readonly>
                 </td>
                 <td>
-                    <select name="details[${idx}][coa_id]" class="form-control form-control-sm row-coa" style="border-radius:10px;" required>
-                        ${buildCoaOptions(data.coa_id || '')}
-                    </select>
+                    <div class="coa-ac-wrap">
+                        <input type="text" class="form-control form-control-sm row-coa-search"
+                            style="border-radius:10px;" placeholder="Ketik kode / nama COA (maks. 5)..." autocomplete="off">
+                        <select name="details[${idx}][coa_id]" class="d-none row-coa" required>
+                            ${buildCoaOptions(data.coa_id || '')}
+                        </select>
+                    </div>
                 </td>
                 <td>
                     <input type="text" name="details[${idx}][description]" class="form-control form-control-sm"
@@ -223,6 +406,7 @@
         if (window.MoneyInput) {
             window.MoneyInput.scan($newRow[0]);
         }
+        bindRowAutocomplete($newRow, data.coa_id || '');
         const $sel = $newRow.find('.row-coa option:selected');
         if ($sel.length && !$newRow.find('.row-number').val()) {
             $newRow.find('.row-number').val($sel.data('number') || '');
@@ -283,9 +467,28 @@
             alert('Minimal harus ada 2 baris jurnal (Debit & Credit).');
             return;
         }
+        hideFloatingMenu();
         $(this).closest('tr').remove();
         reindexRows();
         recalcTotals();
+    });
+
+    $(document).on('mousedown', function (e) {
+        if (!$(e.target).closest('.coa-ac-wrap, #floating-coa-menu').length) {
+            hideFloatingMenu();
+        }
+    });
+
+    $(window).on('scroll resize', function () {
+        if ($floatingMenu.is(':visible') && activeTarget) {
+            positionFloatingMenu(activeTarget.$search);
+        }
+    });
+
+    $('.table-responsive').on('scroll', function () {
+        if ($floatingMenu.is(':visible') && activeTarget) {
+            positionFloatingMenu(activeTarget.$search);
+        }
     });
 
     $('#form-account-mutation').on('submit', function (e) {

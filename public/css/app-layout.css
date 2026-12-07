@@ -1,6 +1,25 @@
 /* ==========================================================================
    MYOWN_MONEY_POOL — Soft UI (Warm Yellow & Soft Blue Palette)
    ========================================================================== */
+html {
+    font-size: 11px; /* skala dasar rem agar terasa proporsional (~setara 67% dari 16px) */
+}
+
+body {
+    font-size: 1.25rem;
+}
+
+.table th,
+.table td {
+    padding: 0.45rem 0.6rem;
+    vertical-align: middle;
+}
+
+.table .nowrap,
+.btn,
+.badge {
+    white-space: nowrap;
+}
 
 :root {
     --page-bg: #fafaf9;
