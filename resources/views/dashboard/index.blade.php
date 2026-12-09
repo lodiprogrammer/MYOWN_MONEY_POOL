@@ -47,42 +47,41 @@
         $periodLabel = ($months[$selectedMonth] ?? '') . ' ' . $selectedYear;
         $prevPeriodLabel = ($months[$prevMonth] ?? '') . ' ' . $prevYear;
 
-        $assetAccounts = array_merge($cashAccounts ?? [], $poolAccounts ?? []);
-        $expenseModalItems = array_map(function ($row) {
+        $assetList = $assetAccounts ?? array_merge($cashAccounts ?? [], $poolAccounts ?? []);
+        $expenseList = array_map(function ($row) {
             return [
+                'date' => $row['date'] ?? '',
                 'label' => $row['label'] ?? '-',
                 'balance' => (int) ($row['amount'] ?? 0),
+                'detail_note' => $row['detail_note'] ?? '',
+                'master_note' => $row['master_note'] ?? '',
             ];
         }, $expenseBreakdown ?? []);
 
         $modalPayload = [
             'assets' => [
                 'title' => 'Rincian Total Aset (Saldo Akhir)',
-                'subtitle' => 'Mutasi Kas (1.01.xx) & Pools (1.02.xx) s.d. ' . $periodLabel . ' (urut tanggal terbaru)',
+                'subtitle' => 'Penjumlahan Kas (1.01.xx) & Pools (1.02.xx) s.d. ' . $periodLabel . ' · Urut Tanggal DESC',
                 'total' => (int) ($totalAssetBalance ?? 0),
-                'items' => $assetAccounts,
-                'transactions' => $modalTransactions['assets'] ?? [],
+                'items' => $assetList,
             ],
             'cash' => [
                 'title' => 'Rincian Total Kas (Sisa Saldo)',
-                'subtitle' => 'Mutasi COA Kas aktif (1.01.xx) s.d. ' . $periodLabel . ' (urut tanggal terbaru)',
+                'subtitle' => 'Penjumlahan COA Kas aktif (1.01.xx) s.d. ' . $periodLabel . ' · Urut Tanggal DESC',
                 'total' => (int) ($totalCashBalance ?? 0),
                 'items' => $cashAccounts ?? [],
-                'transactions' => $modalTransactions['cash'] ?? [],
             ],
             'pools' => [
                 'title' => 'Rincian Total Saldo Pools',
-                'subtitle' => 'Mutasi COA Pools (1.02.xx) s.d. ' . $periodLabel . ' (urut tanggal terbaru)',
+                'subtitle' => 'Penjumlahan COA Pools (1.02.xx) s.d. ' . $periodLabel . ' · Urut Tanggal DESC',
                 'total' => (int) ($totalPoolBalance ?? 0),
                 'items' => $poolAccounts ?? [],
-                'transactions' => $modalTransactions['pools'] ?? [],
             ],
             'expenses' => [
                 'title' => 'Rincian Pengeluaran (' . $periodLabel . ')',
-                'subtitle' => 'Mutasi COA Expense bulan ' . $periodLabel . ' (urut tanggal terbaru)',
+                'subtitle' => 'Penjumlahan COA Expense bulan ' . $periodLabel . ' · Urut Tanggal DESC',
                 'total' => (int) ($totalExpense ?? 0),
-                'items' => $expenseModalItems,
-                'transactions' => $modalTransactions['expenses'] ?? [],
+                'items' => $expenseList,
             ],
         ];
     @endphp
@@ -132,7 +131,7 @@
                  data-toggle="modal"
                  data-target="#dashboardCoaModal"
                  data-modal-key="assets"
-                 title="Klik untuk melihat rincian mutasi COA pembentuk Total Aset">
+                 title="Klik untuk melihat rincian COA pembentuk Total Aset">
                 <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
                     <span><i class="fa fa-university mr-1"></i>Total Aset (Saldo Akhir)</span>
                     <span class="small"><i class="fa fa-search-plus"></i> Detail COA</span>
@@ -149,7 +148,7 @@
                  data-toggle="modal"
                  data-target="#dashboardCoaModal"
                  data-modal-key="cash"
-                 title="Klik untuk melihat rincian mutasi COA pembentuk Total Kas">
+                 title="Klik untuk melihat rincian COA pembentuk Total Kas">
                 <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
                     <span><i class="fa fa-credit-card mr-1"></i>Total Kas (Sisa Saldo)</span>
                     <span class="small"><i class="fa fa-search-plus"></i> Detail COA</span>
@@ -166,7 +165,7 @@
                  data-toggle="modal"
                  data-target="#dashboardCoaModal"
                  data-modal-key="pools"
-                 title="Klik untuk melihat rincian mutasi COA pembentuk Total Saldo Pools">
+                 title="Klik untuk melihat rincian COA pembentuk Total Saldo Pools">
                 <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
                     <span><i class="fa fa-database mr-1"></i>Total Saldo Pools</span>
                     <span class="small"><i class="fa fa-search-plus"></i> Detail COA</span>
@@ -196,7 +195,7 @@
                  data-toggle="modal"
                  data-target="#dashboardCoaModal"
                  data-modal-key="expenses"
-                 title="Klik untuk melihat rincian mutasi COA Pengeluaran bulan {{ $periodLabel }}">
+                 title="Klik untuk melihat rincian COA Pengeluaran bulan {{ $periodLabel }}">
                 <div class="soft-card-body py-3">
                     <div class="d-flex align-items-center justify-content-between small text-muted mb-1">
                         <span><i class="fa fa-arrow-up text-warning mr-1"></i>Pengeluaran ({{ $periodLabel }})</span>
@@ -311,7 +310,7 @@
         </div>
     </div>
 
-    {{-- Modal Rincian COA & Transaksi (DataTables + Urut Tanggal DESC) --}}
+    {{-- Modal Rincian COA (1 Tabel DataTables, Urut Tanggal DESC) --}}
     <div class="modal fade" id="dashboardCoaModal" tabindex="-1" role="dialog" aria-labelledby="dashboardCoaModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
             <div class="modal-content border-0 shadow" style="border-radius: 20px;">
@@ -328,49 +327,27 @@
                 </div>
 
                 <div class="modal-body">
-                    {{-- Ringkasan Saldo per COA --}}
-                    <div class="mb-3">
-                        <div class="small font-weight-bold text-muted mb-2">Ringkasan per COA</div>
-                        <div class="table-responsive">
-                            <table class="table table-hover table-sm mb-0 small">
-                                <thead class="thead-light">
-                                    <tr>
-                                        <th>COA</th>
-                                        <th class="text-right">Nominal / Saldo</th>
-                                        <th class="text-right">Porsi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="modalCoaSummaryBody"></tbody>
-                                <tfoot>
-                                    <tr class="font-weight-bold" style="background: #fafaf9;">
-                                        <td>Total</td>
-                                        <td class="text-right" id="modalCoaTotal">Rp0</td>
-                                        <td class="text-right">100%</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </div>
-
-                    {{-- Tabel Rincian Mutasi (Tanggal, COA, Nominal, Note Detail, Note Master) + DataTables Paging --}}
-                    <div>
-                        <div class="small font-weight-bold text-muted mb-2">
-                            Rincian Mutasi <span class="badge badge-light border ml-1">Urut Tanggal DESC</span>
-                        </div>
-                        <div class="table-responsive">
-                            <table id="modalTransactionsTable" class="table table-hover table-striped table-sm mb-0 small w-100">
-                                <thead class="thead-light">
-                                    <tr>
-                                        <th class="text-nowrap">Tanggal</th>
-                                        <th>COA</th>
-                                        <th class="text-right text-nowrap">Nominal</th>
-                                        <th>Note Detail</th>
-                                        <th>Note Master</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="modalTransactionsBody"></tbody>
-                            </table>
-                        </div>
+                    <div class="table-responsive">
+                        <table id="modalCoaDataTable" class="table table-hover table-sm mb-0 small w-100">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th class="text-nowrap">Tanggal</th>
+                                    <th>COA</th>
+                                    <th>Note Detail</th>
+                                    <th>Note Master</th>
+                                    <th class="text-right text-nowrap">Nominal / Saldo</th>
+                                    <th class="text-right text-nowrap">Porsi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalCoaBody"></tbody>
+                            <tfoot>
+                                <tr class="font-weight-bold" style="background: #fafaf9;">
+                                    <td colspan="4" class="text-right">Total</td>
+                                    <td class="text-right" id="modalCoaTotal">Rp0</td>
+                                    <td class="text-right">100%</td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 </div>
 
@@ -444,9 +421,8 @@
             const MODAL_PAYLOAD = @json($modalPayload);
             const titleEl = document.getElementById('modalCoaTitle');
             const subtitleEl = document.getElementById('modalCoaSubtitle');
-            const summaryBodyEl = document.getElementById('modalCoaSummaryBody');
+            const bodyEl = document.getElementById('modalCoaBody');
             const totalEl = document.getElementById('modalCoaTotal');
-            const txBodyEl = document.getElementById('modalTransactionsBody');
             const modalEl = document.getElementById('dashboardCoaModal');
 
             let dtInstance = null;
@@ -480,15 +456,15 @@
                     if (dtInstance) {
                         dtInstance.destroy();
                         dtInstance = null;
-                    } else if (window.jQuery.fn.DataTable.isDataTable('#modalTransactionsTable')) {
-                        window.jQuery('#modalTransactionsTable').DataTable().destroy();
+                    } else if (window.jQuery.fn.DataTable.isDataTable('#modalCoaDataTable')) {
+                        window.jQuery('#modalCoaDataTable').DataTable().destroy();
                     }
                 }
             }
 
             function initDataTable() {
                 if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
-                    dtInstance = window.jQuery('#modalTransactionsTable').DataTable({
+                    dtInstance = window.jQuery('#modalCoaDataTable').DataTable({
                         paging: true,
                         pageLength: 10,
                         lengthMenu: [5, 10, 25, 50],
@@ -510,38 +486,22 @@
                 subtitleEl.textContent = group.subtitle || '';
                 totalEl.textContent = formatRp(group.total);
 
-                // 1. Render ringkasan per COA
                 const items = Array.isArray(group.items) ? group.items : [];
                 const absTotal = Math.abs(Number(group.total || 0));
 
-                if (!items.length) {
-                    summaryBodyEl.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-2">Belum ada data COA pada kelompok ini.</td></tr>';
-                } else {
-                    summaryBodyEl.innerHTML = items.map((item) => {
-                        const bal = Number(item.balance || 0);
-                        const pct = absTotal > 0 ? ((Math.abs(bal) / absTotal) * 100).toFixed(1) + '%' : '0.0%';
-
-                        return '<tr>'
-                            + '<td class="font-weight-semibold">' + escapeHtml(item.label) + '</td>'
-                            + '<td class="text-right font-weight-bold text-nowrap">' + formatRp(bal) + '</td>'
-                            + '<td class="text-right text-muted text-nowrap">' + pct + '</td>'
-                            + '</tr>';
-                    }).join('');
-                }
-
-                // 2. Render transaksi (sudah urut tanggal desc) untuk DataTables
-                const txs = Array.isArray(group.transactions) ? group.transactions : [];
-                txBodyEl.innerHTML = txs.map((tx) => {
-                    const isoDate = escapeHtml(String(tx.date || '').slice(0, 10));
-                    const dispDate = escapeHtml(formatDateDisplay(tx.date));
-                    const amt = Number(tx.amount || 0);
+                bodyEl.innerHTML = items.map((item) => {
+                    const isoDate = escapeHtml(String(item.date || '').slice(0, 10));
+                    const dispDate = escapeHtml(formatDateDisplay(item.date));
+                    const bal = Number(item.balance || 0);
+                    const pct = absTotal > 0 ? ((Math.abs(bal) / absTotal) * 100).toFixed(1) + '%' : '0.0%';
 
                     return '<tr>'
                         + '<td class="text-nowrap" data-order="' + isoDate + '">' + dispDate + '</td>'
-                        + '<td class="font-weight-semibold">' + escapeHtml(tx.coa) + '</td>'
-                        + '<td class="text-right font-weight-bold text-nowrap" data-order="' + amt + '">' + formatRp(amt) + '</td>'
-                        + '<td>' + escapeHtml(tx.detail_note) + '</td>'
-                        + '<td>' + escapeHtml(tx.master_note) + '</td>'
+                        + '<td class="font-weight-semibold">' + escapeHtml(item.label) + '</td>'
+                        + '<td>' + escapeHtml(item.detail_note) + '</td>'
+                        + '<td>' + escapeHtml(item.master_note) + '</td>'
+                        + '<td class="text-right font-weight-bold text-nowrap" data-order="' + bal + '">' + formatRp(bal) + '</td>'
+                        + '<td class="text-right text-muted text-nowrap">' + pct + '</td>'
                         + '</tr>';
                 }).join('');
 
