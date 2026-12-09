@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Schema;
 
 use function str_starts_with;
 use function stripos;
@@ -152,6 +153,114 @@ class DashboardController extends Controller
         $prevMonthExpense = max(0, (int) ($prevExpenseRow->net_expense ?? 0));
         $expenseDiff = $totalExpense - $prevMonthExpense;
         $netCashflow = $totalIncome - $totalExpense;
+
+        $jeTable = (new JournalEntry())->getTable();
+
+        // Deteksi aman nama kolom note detail & note master pada tabel journal_entries
+        $detailNoteCol = collect(['note', 'detail_note', 'description', 'memo', 'remark'])
+            ->first(fn ($col) => Schema::hasColumn($jeTable, $col));
+
+        $masterNoteCol = collect(['master_note', 'header_note', 'voucher_note', 'notes'])
+            ->first(fn ($col) => Schema::hasColumn($jeTable, $col));
+
+        $selectCols = [
+            $jeTable . '.id',
+            $jeTable . '.date',
+            $jeTable . '.coa_id',
+            $jeTable . '.debit',
+            $jeTable . '.credit',
+            'coas.number as coa_number',
+            'coas.name as coa_name',
+            'coas.type as coa_type',
+        ];
+
+        $selectCols[] = $detailNoteCol
+            ? $jeTable . '.' . $detailNoteCol . ' as detail_note'
+            : DB::raw("'' as detail_note");
+
+        $selectCols[] = $masterNoteCol
+            ? $jeTable . '.' . $masterNoteCol . ' as master_note'
+            : DB::raw("'' as master_note");
+
+        // Rincian baris mutasi Aset (1.01.% & 1.02.%) s.d. akhir bulan terpilih, urut tanggal desc
+        $assetTxRows = JournalEntry::query()
+            ->join('coas', $jeTable . '.coa_id', '=', 'coas.id')
+            ->where($jeTable . '.household_group_id', $groupId)
+            ->whereDate($jeTable . '.date', '<=', $endOfSelectedMonth)
+            ->where(function ($q) {
+                $q->where('coas.number', 'like', '1.01.%')
+                    ->orWhere('coas.number', 'like', '1.02.%');
+            })
+            ->select($selectCols)
+            ->orderByDesc($jeTable . '.date')
+            ->orderByDesc($jeTable . '.id')
+            ->get();
+
+        $assetTransactions = [];
+        $cashTransactions = [];
+        $poolTransactions = [];
+
+        foreach ($assetTxRows as $tx) {
+            $num = (string) ($tx->coa_number ?? '');
+            $debit = (int) ($tx->debit ?? 0);
+            $credit = (int) ($tx->credit ?? 0);
+            $net = $debit - $credit;
+
+            $item = [
+                'date' => (string) ($tx->date ?? ''),
+                'coa' => $num . ' — ' . (string) ($tx->coa_name ?? ''),
+                'debit' => $debit,
+                'credit' => $credit,
+                'amount' => $net,
+                'detail_note' => (string) ($tx->detail_note ?? ''),
+                'master_note' => (string) ($tx->master_note ?? ''),
+            ];
+
+            $assetTransactions[] = $item;
+
+            if (str_starts_with($num, '1.01.')) {
+                $cashTransactions[] = $item;
+            } elseif (str_starts_with($num, '1.02.')) {
+                $poolTransactions[] = $item;
+            }
+        }
+
+        // Rincian baris mutasi Pengeluaran (coas.type = 'expense') bulan terpilih, urut tanggal desc
+        $expenseTxRows = JournalEntry::query()
+            ->join('coas', $jeTable . '.coa_id', '=', 'coas.id')
+            ->where($jeTable . '.household_group_id', $groupId)
+            ->where('coas.type', 'expense')
+            ->whereYear($jeTable . '.date', $year)
+            ->whereMonth($jeTable . '.date', $month)
+            ->select($selectCols)
+            ->orderByDesc($jeTable . '.date')
+            ->orderByDesc($jeTable . '.id')
+            ->get();
+
+        $expenseTransactions = [];
+        foreach ($expenseTxRows as $tx) {
+            $num = (string) ($tx->coa_number ?? '');
+            $debit = (int) ($tx->debit ?? 0);
+            $credit = (int) ($tx->credit ?? 0);
+            $netExpense = $debit - $credit;
+
+            $expenseTransactions[] = [
+                'date' => (string) ($tx->date ?? ''),
+                'coa' => $num . ' — ' . (string) ($tx->coa_name ?? ''),
+                'debit' => $debit,
+                'credit' => $credit,
+                'amount' => $netExpense,
+                'detail_note' => (string) ($tx->detail_note ?? ''),
+                'master_note' => (string) ($tx->master_note ?? ''),
+            ];
+        }
+
+        $modalTransactions = [
+            'assets' => $assetTransactions,
+            'cash' => $cashTransactions,
+            'pools' => $poolTransactions,
+            'expenses' => $expenseTransactions,
+        ];
 
         return view('dashboard.index', [
             'title' => 'Dashboard',
