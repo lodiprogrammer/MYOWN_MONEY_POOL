@@ -18,19 +18,19 @@
             outline: 2px solid #0284c7;
             outline-offset: 2px;
         }
-        #dashboardCoaModal .dataTables_wrapper .dataTables_filter input,
-        #dashboardCoaModal .dataTables_wrapper .dataTables_length select {
+        .modal .dataTables_wrapper .dataTables_filter input,
+        .modal .dataTables_wrapper .dataTables_length select {
             border-radius: 10px;
             border: 1px solid #cbd5e1;
             padding: 2px 8px;
             font-size: 0.78rem;
         }
-        #dashboardCoaModal .pagination .page-link {
+        .modal .pagination .page-link {
             border-radius: 8px;
             margin: 0 2px;
             font-size: 0.78rem;
         }
-        #dashboardCoaModal .pagination .page-item.active .page-link {
+        .modal .pagination .page-item.active .page-link {
             background-color: #fde68a;
             border-color: #f59e0b;
             color: #1e293b;
@@ -48,43 +48,59 @@
         $prevPeriodLabel = ($months[$prevMonth] ?? '') . ' ' . $prevYear;
 
         $assetList = $assetAccounts ?? array_merge($cashAccounts ?? [], $poolAccounts ?? []);
-        $expenseList = array_map(function ($row) {
-            return [
-                'date' => $row['date'] ?? '',
-                'label' => $row['label'] ?? '-',
-                'balance' => (int) ($row['amount'] ?? 0),
-                'detail_note' => $row['detail_note'] ?? '',
-                'master_note' => $row['master_note'] ?? '',
-            ];
-        }, $expenseBreakdown ?? []);
+        $chartItems = $chartExpenseBreakdown ?? [];
 
-        $modalPayload = [
+        $balanceModalPayload = [
             'assets' => [
-                'title' => 'Rincian Total Aset (Saldo Akhir)',
-                'subtitle' => 'Penjumlahan Kas (1.01.xx) & Pools (1.02.xx) s.d. ' . $periodLabel . ' · Urut Tanggal DESC',
+                'title' => 'Saldo Akhir — Total Aset',
+                'subtitle' => 'Saldo akhir per COA Kas (1.01.xx) & Pools (1.02.xx) s.d. ' . $periodLabel,
                 'total' => (int) ($totalAssetBalance ?? 0),
                 'items' => $assetList,
             ],
             'cash' => [
-                'title' => 'Rincian Total Kas (Sisa Saldo)',
-                'subtitle' => 'Penjumlahan COA Kas aktif (1.01.xx) s.d. ' . $periodLabel . ' · Urut Tanggal DESC',
+                'title' => 'Saldo Akhir — Total Kas',
+                'subtitle' => 'Saldo akhir per COA Kas (1.01.xx) s.d. ' . $periodLabel,
                 'total' => (int) ($totalCashBalance ?? 0),
                 'items' => $cashAccounts ?? [],
             ],
             'pools' => [
-                'title' => 'Rincian Total Saldo Pools',
-                'subtitle' => 'Penjumlahan COA Pools (1.02.xx) s.d. ' . $periodLabel . ' · Urut Tanggal DESC',
+                'title' => 'Saldo Akhir — Total Pool',
+                'subtitle' => 'Saldo akhir per COA Pools (1.02.xx) s.d. ' . $periodLabel,
                 'total' => (int) ($totalPoolBalance ?? 0),
                 'items' => $poolAccounts ?? [],
             ],
-            'expenses' => [
-                'title' => 'Rincian Pengeluaran (' . $periodLabel . ')',
-                'subtitle' => 'Penjumlahan COA Expense bulan ' . $periodLabel . ' · Urut Tanggal DESC',
-                'total' => (int) ($totalExpense ?? 0),
-                'items' => $expenseList,
-            ],
         ];
+
+        $expenseHistoryItems = $expenseBreakdown ?? [];
     @endphp
+
+    {{-- Banner Status Grup User Login --}}
+    @if (!empty($activeGroup))
+        <div class="soft-card mb-3">
+            <div class="soft-card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between small">
+                <div>
+                    <i class="fa fa-home text-primary mr-1"></i>
+                    Grup aktif Anda: <strong>{{ $activeGroup->group_name }}</strong>
+                    <span class="badge badge-pill ml-1" style="background:#e0f2fe;color:#0284c7;">
+                        {{ $activeGroup->role ?? 'member' }}
+                    </span>
+                </div>
+                @if (!empty($userGroupRows) && count($userGroupRows) > 1)
+                    <div class="text-muted">
+                        Semua grup:
+                        @foreach ($userGroupRows as $ug)
+                            <span class="badge badge-light border">{{ $ug->group_name }}</span>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+    @else
+        <div class="alert alert-warning small mb-3" style="border-radius: 14px;">
+            <i class="fa fa-info-circle mr-1"></i>
+            Akun <strong>{{ $user->name ?? 'Anda' }}</strong> belum terdaftar di grup mana pun. Hubungi admin atau masuk ke grup terlebih dahulu untuk melihat data keuangan grup.
+        </div>
+    @endif
 
     {{-- Filter Bulan & Tahun --}}
     <div class="soft-card mb-3">
@@ -122,22 +138,20 @@
         </div>
     </div>
 
-    {{-- Baris 1: Saldo Akhir Aset (Kumulatif s.d. Akhir Periode — Klik untuk Modal Rincian COA) --}}
+    {{-- Baris 1: Saldo Akhir Aset, Kas, & Pool (Klik -> Modal Saldo Akhir per COA) --}}
     <div class="row mb-2">
         <div class="col-md-4 mb-3">
             <div role="button"
                  tabindex="0"
                  class="stat-tile stat-tile-blue clickable-stat h-100"
-                 data-toggle="modal"
-                 data-target="#dashboardCoaModal"
-                 data-modal-key="assets"
-                 title="Klik untuk melihat rincian COA pembentuk Total Aset">
+                 data-balance-modal-key="assets"
+                 title="Klik untuk melihat saldo akhir per COA Total Aset">
                 <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
                     <span><i class="fa fa-university mr-1"></i>Total Aset (Saldo Akhir)</span>
-                    <span class="small"><i class="fa fa-search-plus"></i> Detail COA</span>
+                    <span class="small"><i class="fa fa-search-plus"></i> Saldo Akhir</span>
                 </div>
                 <div class="h5 font-weight-bold mb-1">Rp{{ number_format($totalAssetBalance, 0, ',', '.') }}</div>
-                <div class="small text-muted">Kas + Pools s.d. {{ $periodLabel }} · Klik untuk detail</div>
+                <div class="small text-muted">Saldo akhir Kas + Pools s.d. {{ $periodLabel }}</div>
             </div>
         </div>
 
@@ -145,16 +159,14 @@
             <div role="button"
                  tabindex="0"
                  class="stat-tile stat-tile-mint clickable-stat h-100"
-                 data-toggle="modal"
-                 data-target="#dashboardCoaModal"
-                 data-modal-key="cash"
-                 title="Klik untuk melihat rincian COA pembentuk Total Kas">
+                 data-balance-modal-key="cash"
+                 title="Klik untuk melihat saldo akhir per COA Total Kas">
                 <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
-                    <span><i class="fa fa-credit-card mr-1"></i>Total Kas (Sisa Saldo)</span>
-                    <span class="small"><i class="fa fa-search-plus"></i> Detail COA</span>
+                    <span><i class="fa fa-credit-card mr-1"></i>Total Kas (Saldo Akhir)</span>
+                    <span class="small"><i class="fa fa-search-plus"></i> Saldo Akhir</span>
                 </div>
                 <div class="h5 font-weight-bold mb-1">Rp{{ number_format($totalCashBalance, 0, ',', '.') }}</div>
-                <div class="small text-muted">Akun kas aktif (1.01.xx) · Klik untuk detail</div>
+                <div class="small text-muted">Saldo akhir COA Kas (1.01.xx) s.d. {{ $periodLabel }}</div>
             </div>
         </div>
 
@@ -162,21 +174,19 @@
             <div role="button"
                  tabindex="0"
                  class="stat-tile stat-tile-yellow clickable-stat h-100"
-                 data-toggle="modal"
-                 data-target="#dashboardCoaModal"
-                 data-modal-key="pools"
-                 title="Klik untuk melihat rincian COA pembentuk Total Saldo Pools">
+                 data-balance-modal-key="pools"
+                 title="Klik untuk melihat saldo akhir per COA Total Pool">
                 <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
-                    <span><i class="fa fa-database mr-1"></i>Total Saldo Pools</span>
-                    <span class="small"><i class="fa fa-search-plus"></i> Detail COA</span>
+                    <span><i class="fa fa-database mr-1"></i>Total Saldo Pools (Saldo Akhir)</span>
+                    <span class="small"><i class="fa fa-search-plus"></i> Saldo Akhir</span>
                 </div>
                 <div class="h5 font-weight-bold mb-1">Rp{{ number_format($totalPoolBalance, 0, ',', '.') }}</div>
-                <div class="small text-muted">Target acuan: Rp32.500.000 · Klik untuk detail</div>
+                <div class="small text-muted">Saldo akhir COA Pools (1.02.xx) s.d. {{ $periodLabel }}</div>
             </div>
         </div>
     </div>
 
-    {{-- Baris 2: Ringkasan Bulanan & Perbandingan Pengeluaran Bulan Lalu vs Bulan Ini --}}
+    {{-- Baris 2: Ringkasan Bulanan (Pengeluaran -> Klik Buka Modal History DataTables) --}}
     <div class="row mb-3">
         <div class="col-md-3 mb-3">
             <div class="soft-card h-100">
@@ -191,15 +201,13 @@
         <div class="col-md-3 mb-3">
             <div role="button"
                  tabindex="0"
+                 id="openExpenseHistoryCard"
                  class="soft-card clickable-stat h-100"
-                 data-toggle="modal"
-                 data-target="#dashboardCoaModal"
-                 data-modal-key="expenses"
-                 title="Klik untuk melihat rincian COA Pengeluaran bulan {{ $periodLabel }}">
+                 title="Klik untuk melihat history pengeluaran {{ $periodLabel }}">
                 <div class="soft-card-body py-3">
                     <div class="d-flex align-items-center justify-content-between small text-muted mb-1">
                         <span><i class="fa fa-arrow-up text-warning mr-1"></i>Pengeluaran ({{ $periodLabel }})</span>
-                        <span class="text-primary"><i class="fa fa-search-plus"></i> Detail</span>
+                        <span class="text-primary"><i class="fa fa-history"></i> History</span>
                     </div>
                     <div class="h6 font-weight-bold mb-1">Rp{{ number_format($totalExpense, 0, ',', '.') }}</div>
                     <div class="small text-muted">
@@ -238,7 +246,7 @@
         </div>
     </div>
 
-    {{-- Baris 3: Diagram Bulat Pengeluaran & Rincian Kas/Pools --}}
+    {{-- Baris 3: Diagram Pengeluaran Doughnut & Saldo Akhir Kas/Pools --}}
     <div class="row">
         <div class="col-lg-6 mb-3">
             <div class="soft-card h-100">
@@ -247,14 +255,14 @@
                     <span class="badge badge-pill px-3 py-1" style="background:#ffedd5; color:#d97706;">Doughnut</span>
                 </div>
                 <div class="soft-card-body d-flex align-items-center justify-content-center" style="min-height: 290px;">
-                    @if (count($expenseBreakdown) > 0)
+                    @if (count($chartItems) > 0)
                         <div style="width: 100%; max-width: 340px;">
                             <canvas id="expenseDoughnutChart"></canvas>
                         </div>
                     @else
                         <div class="text-center text-muted small">
                             <i class="fa fa-info-circle fa-2x mb-2 d-block text-muted"></i>
-                            Belum ada pengeluaran terposting pada periode <strong>{{ $periodLabel }}</strong>.
+                            Belum ada pengeluaran pada periode <strong>{{ $periodLabel }}</strong>.
                         </div>
                     @endif
                 </div>
@@ -264,13 +272,13 @@
         <div class="col-lg-6 mb-3">
             <div class="soft-card h-100">
                 <div class="soft-card-header d-flex align-items-center justify-content-between">
-                    <span class="font-weight-bold"><i class="fa fa-wallet mr-2 text-info"></i>Rincian Sisa Saldo Kas &amp; Pools</span>
+                    <span class="font-weight-bold"><i class="fa fa-wallet mr-2 text-info"></i>Saldo Akhir Kas &amp; Pools ({{ $periodLabel }})</span>
                     <span class="badge badge-pill px-3 py-1" style="background:#e0f2fe; color:#0284c7;">
                         Selisih Bulanan: Rp{{ number_format($netCashflow, 0, ',', '.') }}
                     </span>
                 </div>
                 <div class="soft-card-body">
-                    <div class="small font-weight-bold text-muted mb-2">Kas (1.01.xx)</div>
+                    <div class="small font-weight-bold text-muted mb-2">Saldo Akhir Kas (1.01.xx)</div>
                     <div class="table-responsive mb-3">
                         <table class="table table-sm table-hover mb-0 small">
                             <tbody>
@@ -281,14 +289,14 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="2" class="text-muted">Belum ada mutasi kas.</td>
+                                        <td colspan="2" class="text-muted">Belum ada saldo kas.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="small font-weight-bold text-muted mb-2">Pools (1.02.xx)</div>
+                    <div class="small font-weight-bold text-muted mb-2">Saldo Akhir Pools (1.02.xx)</div>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover mb-0 small">
                             <tbody>
@@ -299,7 +307,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="2" class="text-muted">Belum ada alokasi pool.</td>
+                                        <td colspan="2" class="text-muted">Belum ada saldo pool.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -310,16 +318,71 @@
         </div>
     </div>
 
-    {{-- Modal Rincian COA (1 Tabel DataTables, Urut Tanggal DESC) --}}
-    <div class="modal fade" id="dashboardCoaModal" tabindex="-1" role="dialog" aria-labelledby="dashboardCoaModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+    {{-- Baris 4: Card Anggota Grup Dinamis dari Tabel groups --}}
+    <div class="row">
+        <div class="col-12 mb-3">
+            <div class="soft-card">
+                <div class="soft-card-header d-flex align-items-center justify-content-between">
+                    <span class="font-weight-bold">
+                        <i class="fa fa-users mr-2 text-primary"></i>
+                        @if (!empty($activeGroup))
+                            Anggota {{ $activeGroup->group_name }}
+                        @else
+                            Status Grup User
+                        @endif
+                    </span>
+                    <span class="badge badge-pill px-3 py-1" style="background:#e0f2fe; color:#0284c7;">
+                        {{ ($groupMembers ?? collect())->count() }} Anggota
+                    </span>
+                </div>
+                <div class="soft-card-body">
+                    @if (empty($activeGroup))
+                        <div class="small text-muted mb-0">
+                            Anda belum terdaftar di grup mana pun.
+                        </div>
+                    @elseif (!empty($groupMembers) && count($groupMembers) > 0)
+                        <div class="row">
+                            @foreach ($groupMembers as $member)
+                                <div class="col-sm-6 col-md-4 mb-2">
+                                    <div class="d-flex align-items-center justify-content-between p-2 border"
+                                         style="border-radius: 12px; border-color: #f1f5f9 !important; background: #fafaf9;">
+                                        <div>
+                                            <div class="small font-weight-bold">{{ $member->name }}</div>
+                                            <div class="small text-muted">
+                                                {{ '@' . $member->username }}
+                                                @if (!empty($member->group_name))
+                                                    · <span class="text-info">{{ $member->group_name }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <span class="badge badge-pill px-2 py-1"
+                                              style="{{ ($member->role ?? '') === 'owner' ? 'background:#ffedd5;color:#d97706;' : 'background:#e0f2fe;color:#0284c7;' }}">
+                                            {{ $member->role ?? 'member' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="small text-muted mb-0">
+                            Belum ada data anggota pada grup <strong>{{ $activeGroup->group_name }}</strong>.
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Saldo Akhir per COA (Total Aset, Total Kas, Total Pool) --}}
+    <div class="modal fade" id="dashboardBalanceModal" tabindex="-1" role="dialog" aria-labelledby="dashboardBalanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
             <div class="modal-content border-0 shadow" style="border-radius: 20px;">
                 <div class="modal-header border-bottom" style="border-color: #f1f5f9 !important;">
                     <div>
-                        <h6 class="modal-title font-weight-bold mb-0" id="dashboardCoaModalLabel">
-                            <i class="fa fa-list-alt text-primary mr-2"></i><span id="modalCoaTitle">Rincian COA</span>
+                        <h6 class="modal-title font-weight-bold mb-0" id="dashboardBalanceModalLabel">
+                            <i class="fa fa-list-alt text-primary mr-2"></i><span id="balanceModalTitle">Saldo Akhir per COA</span>
                         </h6>
-                        <small class="text-muted" id="modalCoaSubtitle">-</small>
+                        <small class="text-muted" id="balanceModalSubtitle">-</small>
                     </div>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
@@ -328,23 +391,69 @@
 
                 <div class="modal-body">
                     <div class="table-responsive">
-                        <table id="modalCoaDataTable" class="table table-hover table-sm mb-0 small w-100">
+                        <table class="table table-hover table-sm mb-0 small">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>COA</th>
+                                    <th class="text-right">Saldo Akhir</th>
+                                    <th class="text-right">Porsi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="balanceModalBody"></tbody>
+                            <tfoot>
+                                <tr class="font-weight-bold" style="background: #fafaf9;">
+                                    <td>Total</td>
+                                    <td class="text-right" id="balanceModalTotal">Rp0</td>
+                                    <td class="text-right">100%</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top" style="border-color: #f1f5f9 !important;">
+                    <a href="{{ route('general-ledger.index') }}" class="btn btn-sm btn-soft-blue">
+                        <i class="fa fa-book mr-1"></i>Buka General Ledger
+                    </a>
+                    <button type="button" class="btn btn-sm btn-soft-yellow" data-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal History Pengeluaran (Per Detail + DataTables Paging + Urut Tanggal DESC) --}}
+    <div class="modal fade" id="expenseHistoryModal" tabindex="-1" role="dialog" aria-labelledby="expenseHistoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+            <div class="modal-content border-0 shadow" style="border-radius: 20px;">
+                <div class="modal-header border-bottom" style="border-color: #f1f5f9 !important;">
+                    <div>
+                        <h6 class="modal-title font-weight-bold mb-0" id="expenseHistoryModalLabel">
+                            <i class="fa fa-history text-warning mr-2"></i>History Pengeluaran ({{ $periodLabel }})
+                        </h6>
+                        <small class="text-muted">Rincian per detail · Urut Tanggal DESC</small>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table id="expenseHistoryDataTable" class="table table-hover table-striped table-sm mb-0 small w-100">
                             <thead class="thead-light">
                                 <tr>
                                     <th class="text-nowrap">Tanggal</th>
                                     <th>COA</th>
-                                    <th>Note Detail</th>
-                                    <th>Note Master</th>
-                                    <th class="text-right text-nowrap">Nominal / Saldo</th>
-                                    <th class="text-right text-nowrap">Porsi</th>
+                                    <th>Note</th>
+                                    <th>Description</th>
+                                    <th class="text-right text-nowrap">Nominal</th>
                                 </tr>
                             </thead>
-                            <tbody id="modalCoaBody"></tbody>
+                            <tbody id="expenseHistoryBody"></tbody>
                             <tfoot>
                                 <tr class="font-weight-bold" style="background: #fafaf9;">
-                                    <td colspan="4" class="text-right">Total</td>
-                                    <td class="text-right" id="modalCoaTotal">Rp0</td>
-                                    <td class="text-right">100%</td>
+                                    <td colspan="4" class="text-right">Total Pengeluaran</td>
+                                    <td class="text-right" id="expenseHistoryTotal">Rp{{ number_format($totalExpense, 0, ',', '.') }}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -366,25 +475,29 @@
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
 
-    @if (count($expenseBreakdown) > 0)
+    @if (count($chartItems) > 0)
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
         <script>
             (function () {
-                const breakdown = @json($expenseBreakdown);
+                const breakdown = @json($chartItems);
                 const ctx = document.getElementById('expenseDoughnutChart');
                 if (!ctx || !Array.isArray(breakdown) || !breakdown.length) return;
+
+                if (window.expenseDoughnutInstance && typeof window.expenseDoughnutInstance.destroy === 'function') {
+                    window.expenseDoughnutInstance.destroy();
+                }
 
                 const palette = [
                     '#fbbf24', '#38bdf8', '#34d399', '#fb7185',
                     '#a78bfa', '#f97316', '#2dd4bf', '#94a3b8'
                 ];
 
-                new Chart(ctx, {
+                window.expenseDoughnutInstance = new Chart(ctx, {
                     type: 'doughnut',
                     data: {
                         labels: breakdown.map((i) => i.label),
                         datasets: [{
-                            data: breakdown.map((i) => i.amount),
+                            data: breakdown.map((i) => Number(i.amount || 0)),
                             backgroundColor: breakdown.map((_, idx) => palette[idx % palette.length]),
                             borderColor: '#ffffff',
                             borderWidth: 2
@@ -392,6 +505,7 @@
                     },
                     options: {
                         responsive: true,
+                        maintainAspectRatio: true,
                         cutout: '62%',
                         plugins: {
                             legend: {
@@ -405,7 +519,7 @@
                                 callbacks: {
                                     label: function (context) {
                                         const val = Number(context.raw || 0);
-                                        return ' Rp' + val.toLocaleString('id-ID');
+                                        return ' ' + context.label + ': Rp' + val.toLocaleString('id-ID');
                                     }
                                 }
                             }
@@ -418,14 +532,21 @@
 
     <script>
         (function () {
-            const MODAL_PAYLOAD = @json($modalPayload);
-            const titleEl = document.getElementById('modalCoaTitle');
-            const subtitleEl = document.getElementById('modalCoaSubtitle');
-            const bodyEl = document.getElementById('modalCoaBody');
-            const totalEl = document.getElementById('modalCoaTotal');
-            const modalEl = document.getElementById('dashboardCoaModal');
+            const BALANCE_PAYLOAD = @json($balanceModalPayload);
+            const EXPENSE_HISTORY = @json($expenseHistoryItems);
+            const TOTAL_EXPENSE = @json((int) ($totalExpense ?? 0));
 
-            let dtInstance = null;
+            const balTitleEl = document.getElementById('balanceModalTitle');
+            const balSubtitleEl = document.getElementById('balanceModalSubtitle');
+            const balBodyEl = document.getElementById('balanceModalBody');
+            const balTotalEl = document.getElementById('balanceModalTotal');
+            const balModalEl = document.getElementById('dashboardBalanceModal');
+
+            const expModalEl = document.getElementById('expenseHistoryModal');
+            const expBodyEl = document.getElementById('expenseHistoryBody');
+            const expTotalEl = document.getElementById('expenseHistoryTotal');
+
+            let expDtInstance = null;
 
             function formatRp(amount) {
                 const num = Number(amount || 0);
@@ -451,20 +572,85 @@
                     .replace(/"/g, '&quot;');
             }
 
-            function destroyDataTable() {
+            function openBsModal(el) {
+                if (!el) return;
+                if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
+                    window.jQuery(el).modal('show');
+                    return;
+                }
+                el.classList.add('show');
+                el.style.display = 'block';
+                el.removeAttribute('aria-hidden');
+            }
+
+            function closeFallbackModal(el) {
+                if (!el) return;
+                if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
+                    window.jQuery(el).modal('hide');
+                }
+                el.classList.remove('show');
+                el.style.display = 'none';
+                el.setAttribute('aria-hidden', 'true');
+            }
+
+            function renderBalanceModal(key) {
+                const group = BALANCE_PAYLOAD[key];
+                if (!group) return;
+
+                balTitleEl.textContent = group.title || 'Saldo Akhir per COA';
+                balSubtitleEl.textContent = group.subtitle || '';
+                balTotalEl.textContent = formatRp(group.total);
+
+                const items = Array.isArray(group.items) ? group.items : [];
+                const absTotal = Math.abs(Number(group.total || 0));
+
+                if (!items.length) {
+                    balBodyEl.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada saldo COA pada kelompok ini.</td></tr>';
+                    return;
+                }
+
+                balBodyEl.innerHTML = items.map((item) => {
+                    const bal = Number(item.balance || 0);
+                    const pct = absTotal > 0 ? ((Math.abs(bal) / absTotal) * 100).toFixed(1) + '%' : '0.0%';
+
+                    return '<tr>'
+                        + '<td class="font-weight-semibold">' + escapeHtml(item.label) + '</td>'
+                        + '<td class="text-right font-weight-bold text-nowrap">' + formatRp(bal) + '</td>'
+                        + '<td class="text-right text-muted text-nowrap">' + pct + '</td>'
+                        + '</tr>';
+                }).join('');
+            }
+
+            document.querySelectorAll('[data-balance-modal-key]').forEach((card) => {
+                card.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    renderBalanceModal(this.getAttribute('data-balance-modal-key'));
+                    openBsModal(balModalEl);
+                });
+
+                card.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        renderBalanceModal(this.getAttribute('data-balance-modal-key'));
+                        openBsModal(balModalEl);
+                    }
+                });
+            });
+
+            function destroyExpenseDataTable() {
                 if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
-                    if (dtInstance) {
-                        dtInstance.destroy();
-                        dtInstance = null;
-                    } else if (window.jQuery.fn.DataTable.isDataTable('#modalCoaDataTable')) {
-                        window.jQuery('#modalCoaDataTable').DataTable().destroy();
+                    if (expDtInstance) {
+                        expDtInstance.destroy();
+                        expDtInstance = null;
+                    } else if (window.jQuery.fn.DataTable.isDataTable('#expenseHistoryDataTable')) {
+                        window.jQuery('#expenseHistoryDataTable').DataTable().destroy();
                     }
                 }
             }
 
-            function initDataTable() {
+            function initExpenseDataTable() {
                 if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
-                    dtInstance = window.jQuery('#modalCoaDataTable').DataTable({
+                    expDtInstance = window.jQuery('#expenseHistoryDataTable').DataTable({
                         paging: true,
                         pageLength: 10,
                         lengthMenu: [5, 10, 25, 50],
@@ -476,87 +662,57 @@
                 }
             }
 
-            function renderModal(key) {
-                const group = MODAL_PAYLOAD[key];
-                if (!group) return;
+            function renderExpenseHistoryModal() {
+                destroyExpenseDataTable();
 
-                destroyDataTable();
+                const rows = Array.isArray(EXPENSE_HISTORY) ? EXPENSE_HISTORY : [];
+                expTotalEl.textContent = formatRp(TOTAL_EXPENSE);
 
-                titleEl.textContent = group.title || 'Rincian COA';
-                subtitleEl.textContent = group.subtitle || '';
-                totalEl.textContent = formatRp(group.total);
-
-                const items = Array.isArray(group.items) ? group.items : [];
-                const absTotal = Math.abs(Number(group.total || 0));
-
-                bodyEl.innerHTML = items.map((item) => {
-                    const isoDate = escapeHtml(String(item.date || '').slice(0, 10));
-                    const dispDate = escapeHtml(formatDateDisplay(item.date));
-                    const bal = Number(item.balance || 0);
-                    const pct = absTotal > 0 ? ((Math.abs(bal) / absTotal) * 100).toFixed(1) + '%' : '0.0%';
+                expBodyEl.innerHTML = rows.map((row) => {
+                    const isoDate = escapeHtml(String(row.date || '').slice(0, 10));
+                    const dispDate = escapeHtml(formatDateDisplay(row.date));
+                    const amt = Number(row.amount || 0);
 
                     return '<tr>'
                         + '<td class="text-nowrap" data-order="' + isoDate + '">' + dispDate + '</td>'
-                        + '<td class="font-weight-semibold">' + escapeHtml(item.label) + '</td>'
-                        + '<td>' + escapeHtml(item.detail_note) + '</td>'
-                        + '<td>' + escapeHtml(item.master_note) + '</td>'
-                        + '<td class="text-right font-weight-bold text-nowrap" data-order="' + bal + '">' + formatRp(bal) + '</td>'
-                        + '<td class="text-right text-muted text-nowrap">' + pct + '</td>'
+                        + '<td class="font-weight-semibold">' + escapeHtml(row.label) + '</td>'
+                        + '<td>' + escapeHtml(row.master_note) + '</td>'
+                        + '<td>' + escapeHtml(row.detail_note) + '</td>'
+                        + '<td class="text-right font-weight-bold text-nowrap" data-order="' + amt + '">' + formatRp(amt) + '</td>'
                         + '</tr>';
                 }).join('');
 
-                initDataTable();
+                initExpenseDataTable();
             }
 
-            function showModal(key) {
-                renderModal(key);
-
-                if (window.jQuery && typeof window.jQuery(modalEl).modal === 'function') {
-                    window.jQuery(modalEl).modal('show');
-                    return;
-                }
-
-                if (modalEl) {
-                    modalEl.classList.add('show');
-                    modalEl.style.display = 'block';
-                    modalEl.removeAttribute('aria-hidden');
-                }
-            }
-
-            function hideFallbackModal() {
-                if (!modalEl) return;
-                if (window.jQuery && typeof window.jQuery(modalEl).modal === 'function') {
-                    window.jQuery(modalEl).modal('hide');
-                }
-                modalEl.classList.remove('show');
-                modalEl.style.display = 'none';
-                modalEl.setAttribute('aria-hidden', 'true');
-            }
-
-            document.querySelectorAll('[data-modal-key]').forEach((card) => {
-                card.addEventListener('click', function (e) {
+            const expCardEl = document.getElementById('openExpenseHistoryCard');
+            if (expCardEl) {
+                expCardEl.addEventListener('click', function (e) {
                     e.preventDefault();
-                    showModal(this.getAttribute('data-modal-key'));
+                    renderExpenseHistoryModal();
+                    openBsModal(expModalEl);
                 });
 
-                card.addEventListener('keydown', function (e) {
+                expCardEl.addEventListener('keydown', function (e) {
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        showModal(this.getAttribute('data-modal-key'));
+                        renderExpenseHistoryModal();
+                        openBsModal(expModalEl);
+                    }
+                });
+            }
+
+            [balModalEl, expModalEl].forEach((mEl) => {
+                if (!mEl) return;
+                mEl.querySelectorAll('[data-dismiss="modal"]').forEach((btn) => {
+                    btn.addEventListener('click', () => closeFallbackModal(mEl));
+                });
+                mEl.addEventListener('click', function (e) {
+                    if (e.target === mEl) {
+                        closeFallbackModal(mEl);
                     }
                 });
             });
-
-            if (modalEl) {
-                modalEl.querySelectorAll('[data-dismiss="modal"]').forEach((btn) => {
-                    btn.addEventListener('click', hideFallbackModal);
-                });
-                modalEl.addEventListener('click', function (e) {
-                    if (e.target === modalEl) {
-                        hideFallbackModal();
-                    }
-                });
-            }
         })();
     </script>
 @endsection

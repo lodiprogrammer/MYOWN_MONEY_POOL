@@ -268,6 +268,90 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    (function () {
+        window.swAlert = function (optionsOrTitle, text, icon) {
+            if (typeof Swal === 'undefined') {
+                const msg = typeof optionsOrTitle === 'object'
+                    ? (optionsOrTitle.text || optionsOrTitle.title || '')
+                    : (text || optionsOrTitle || '');
+                window.alert(msg);
+                return Promise.resolve({ isConfirmed: true });
+            }
+
+            if (typeof optionsOrTitle === 'object') {
+                return Swal.fire(Object.assign({
+                    confirmButtonColor: '#0284c7',
+                    cancelButtonColor: '#94a3b8'
+                }, optionsOrTitle));
+            }
+
+            return Swal.fire({
+                title: optionsOrTitle || 'Informasi',
+                text: text || '',
+                icon: icon || 'info',
+                confirmButtonColor: '#0284c7'
+            });
+        };
+
+        window.swConfirm = function (optionsOrTitle, text, confirmText) {
+            if (typeof Swal === 'undefined') {
+                const msg = typeof optionsOrTitle === 'object'
+                    ? (optionsOrTitle.text || optionsOrTitle.title || 'Yakin?')
+                    : (text || optionsOrTitle || 'Yakin?');
+                return Promise.resolve({ isConfirmed: window.confirm(msg) });
+            }
+
+            if (typeof optionsOrTitle === 'object') {
+                return Swal.fire(Object.assign({
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Lanjutkan',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#d97706',
+                    cancelButtonColor: '#94a3b8'
+                }, optionsOrTitle));
+            }
+
+            return Swal.fire({
+                title: optionsOrTitle || 'Konfirmasi',
+                text: text || '',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: confirmText || 'Ya, Lanjutkan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#d97706',
+                cancelButtonColor: '#94a3b8'
+            });
+        };
+    })();
+</script>
+
+@if (session('success'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.swAlert('Berhasil', @json(session('success')), 'success');
+        });
+    </script>
+@endif
+
+@if (session('error'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.swAlert('Gagal', @json(session('error')), 'error');
+        });
+    </script>
+@endif
+
+@if (session('warning'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.swAlert('Perhatian', @json(session('warning')), 'warning');
+        });
+    </script>
+@endif
+
     @yield('script')
 </body>
 </html>

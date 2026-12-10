@@ -11,9 +11,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Yajra\DataTables\Facades\DataTables;
+
+use function str_starts_with;
 
 class AccountMutationController extends Controller
 {
@@ -94,7 +97,7 @@ class AccountMutationController extends Controller
             ->addColumn('action', function (AccountMutation $row) {
                 $editUrl = route('account-mutation.edit', $row->id);
                 $deleteUrl = route('account-mutation.destroy', $row->id);
-                $label = e(($row->voucher_number ?: '#' . $row->id));
+                $label = e($row->voucher_number ?: '#' . $row->id);
 
                 return '<button type="button" class="btn btn-sm btn-soft-blue btn-history mr-1" '
                     . 'data-toggle="modal" data-target="#mutationHistoryModal" '
@@ -102,8 +105,8 @@ class AccountMutationController extends Controller
                     . '<i class="fa fa-history"></i></button>'
                     . '<a href="' . $editUrl . '" class="btn btn-sm btn-soft-yellow mr-1" title="Edit">'
                     . '<i class="fa fa-pencil"></i></a>'
-                    . '<form action="' . $deleteUrl . '" method="POST" class="d-inline" '
-                    . 'onsubmit="return confirm(\'Hapus mutasi ' . $label . '?\');">'
+                    . '<form action="' . $deleteUrl . '" method="POST" class="d-inline form-delete-mutation" '
+                    . 'data-mutation-label="' . $label . '">'
                     . csrf_field() . method_field('DELETE')
                     . '<button type="submit" class="btn btn-sm btn-light border text-danger" style="border-radius:12px;" title="Hapus">'
                     . '<i class="fa fa-trash"></i></button></form>';
@@ -132,6 +135,177 @@ class AccountMutationController extends Controller
             ->values();
 
         return response()->json($logs);
+    }
+
+    public function quickCreate(): View
+    {
+        $columns = ['id', 'number', 'name'];
+        if (Schema::hasColumn('coas', 'type')) {
+            $columns[] = 'type';
+        }
+
+        $allCoas = Coa::forGroup(self::DEFAULT_GROUP_ID)
+            ->active()
+            ->orderBy('number')
+            ->get($columns);
+
+        $assetCoas = $allCoas->filter(function ($c) {
+            $num = (string) ($c->number ?? '');
+            return str_starts_with($num, '1.01.') || str_starts_with($num, '1.02.');
+        })->values();
+
+        $expenseCoas = $allCoas->filter(function ($c) {
+            $num = (string) ($c->number ?? '');
+            $type = strtolower((string) ($c->type ?? ''));
+            return $type === 'expense' || str_starts_with($num, '5.');
+        })->values();
+
+        $incomeCoas = $allCoas->filter(function ($c) {
+            $num = (string) ($c->number ?? '');
+            $type = strtolower((string) ($c->type ?? ''));
+            return $type === 'income' || str_starts_with($num, '4.');
+        })->values();
+
+        return view('account-mutation.quick', [
+            'title' => 'Quick Entry',
+            'breadcrumbs' => [
+                route('dashboard') => 'Dashboard',
+                route('account-mutation.index') => 'Account Mutation',
+                'Quick Entry',
+            ],
+            'assetCoas' => $assetCoas,
+            'expenseCoas' => $expenseCoas,
+            'incomeCoas' => $incomeCoas,
+        ]);
+    }
+
+    public function storeQuick(Request $request): RedirectResponse
+    {
+        $rawAmount = preg_replace('/\D/', '', (string) $request->input('amount', '0'));
+        $amount = (int) ($rawAmount !== '' ? $rawAmount : 0);
+
+        $request->merge([
+            'amount' => $amount,
+        ]);
+
+        $validated = $request->validate([
+            'entry_type' => ['required', Rule::in(['expense', 'income'])],
+            'amount' => ['required', 'integer', 'min:1'],
+            'description' => ['required', 'string', 'max:255'],
+            'category_coa_id' => [
+                'required',
+                'integer',
+                Rule::exists('coas', 'id')->where(function ($q) {
+                    $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                }),
+            ],
+            'asset_coa_id' => [
+                'required',
+                'integer',
+                Rule::exists('coas', 'id')->where(function ($q) {
+                    $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                }),
+            ],
+            'date' => ['required', 'date'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'amount.min' => 'Nominal transaksi harus lebih dari Rp0.',
+            'description.required' => 'Keterangan transaksi ("What was it for?") wajib diisi.',
+            'category_coa_id.required' => 'Kategori akun wajib dipilih.',
+            'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
+        ]);
+
+        $coaMap = Coa::forGroup(self::DEFAULT_GROUP_ID)
+            ->whereIn('id', [(int) $validated['asset_coa_id'], (int) $validated['category_coa_id']])
+            ->get()
+            ->keyBy('id');
+
+        $assetCoa = $coaMap->get((int) $validated['asset_coa_id']);
+        $categoryCoa = $coaMap->get((int) $validated['category_coa_id']);
+
+        if (! $assetCoa || ! $categoryCoa) {
+            return back()->withInput()->withErrors([
+                'category_coa_id' => 'Akun COA tidak ditemukan pada grup aktif.',
+            ]);
+        }
+
+        if ((int) $assetCoa->id === (int) $categoryCoa->id) {
+            return back()->withInput()->withErrors([
+                'category_coa_id' => 'Akun aset dan kategori akun tidak boleh sama.',
+            ]);
+        }
+
+        $desc = trim((string) $validated['description']);
+        $note = trim((string) ($validated['note'] ?? ''));
+        $masterNote = $note !== '' ? $note : $desc;
+        $amt = (int) $validated['amount'];
+
+        if ($validated['entry_type'] === 'expense') {
+            // Pengeluaran: Beban/Kategori di Debit, Kas/Pool berkurang di Credit
+            $detailRows = [
+                [
+                    'coa_id' => $categoryCoa->id,
+                    'account_number' => $categoryCoa->number,
+                    'account_name' => $categoryCoa->name,
+                    'description' => $desc,
+                    'debit' => $amt,
+                    'credit' => 0,
+                ],
+                [
+                    'coa_id' => $assetCoa->id,
+                    'account_number' => $assetCoa->number,
+                    'account_name' => $assetCoa->name,
+                    'description' => $desc,
+                    'debit' => 0,
+                    'credit' => $amt,
+                ],
+            ];
+        } else {
+            // Pemasukan: Kas/Pool bertambah di Debit, Pendapatan/Kategori di Credit
+            $detailRows = [
+                [
+                    'coa_id' => $assetCoa->id,
+                    'account_number' => $assetCoa->number,
+                    'account_name' => $assetCoa->name,
+                    'description' => $desc,
+                    'debit' => $amt,
+                    'credit' => 0,
+                ],
+                [
+                    'coa_id' => $categoryCoa->id,
+                    'account_number' => $categoryCoa->number,
+                    'account_name' => $categoryCoa->name,
+                    'description' => $desc,
+                    'debit' => 0,
+                    'credit' => $amt,
+                ],
+            ];
+        }
+
+        DB::transaction(function () use ($validated, $masterNote, $amt, $detailRows) {
+            $userId = Auth::id();
+            $voucherNumber = $this->generateVoucherNumber($validated['date']);
+
+            $mutation = AccountMutation::create([
+                'household_group_id' => self::DEFAULT_GROUP_ID,
+                'voucher_number' => $voucherNumber,
+                'date' => $validated['date'],
+                'note' => $masterNote,
+                'total' => $amt,
+                'status' => 'posted',
+                'posted_by' => $userId,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($detailRows as $row) {
+                $mutation->details()->create($row);
+            }
+
+            $this->syncJournalEntries($mutation, $detailRows, $userId);
+        });
+
+        return redirect()->route('account-mutation.quick')
+            ->with('status', 'Transaksi cepat berhasil disimpan & diposting ke jurnal.');
     }
 
     public function create(): View

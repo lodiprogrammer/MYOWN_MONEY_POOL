@@ -13,9 +13,14 @@
                 <h6 class="font-weight-bold mb-0">Account Mutation (Jurnal &amp; Mutasi)</h6>
                 <small class="text-muted">Pemasukan, pengeluaran &amp; mutasi kas/pool — Grup house1</small>
             </div>
-            <a href="{{ route('account-mutation.create') }}" class="btn btn-sm btn-soft-yellow">
-                <i class="fa fa-plus mr-1"></i>Tambah Mutasi
-            </a>
+            <div class="d-flex align-items-center">
+                <a href="{{ route('account-mutation.quick') }}" class="btn btn-sm btn-soft-blue mr-2">
+                    <i class="fa fa-mobile mr-1"></i>Quick Entry
+                </a>
+                <a href="{{ route('account-mutation.create') }}" class="btn btn-sm btn-soft-yellow">
+                    <i class="fa fa-plus mr-1"></i>Tambah Mutasi
+                </a>
+            </div>
         </div>
 
         <div class="soft-card-body">
@@ -160,6 +165,49 @@
 
     <script>
         (function () {
+            function escapeHtml(val) {
+                if (val === null || val === undefined || val === '') return '-';
+                return String(val)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function renderLogs(logs) {
+                return logs.map(function (log) {
+                    const action = escapeHtml(log.action || 'update');
+                    const userName = escapeHtml(log.user_name || 'Sistem');
+                    const time = escapeHtml(log.time || '-');
+                    const changes = log.changes && typeof log.changes === 'object' ? log.changes : {};
+                    const rowsHtml = Object.keys(changes).map(function (field) {
+                        const pair = changes[field] || {};
+                        const oldVal = escapeHtml(typeof pair === 'object' ? JSON.stringify(pair.old ?? '-') : '-');
+                        const newVal = escapeHtml(typeof pair === 'object' ? JSON.stringify(pair.new ?? '-') : JSON.stringify(pair));
+                        return '<tr>'
+                            + '<td class="font-weight-semibold">' + escapeHtml(field) + '</td>'
+                            + '<td class="text-muted">' + oldVal + '</td>'
+                            + '<td class="font-weight-semibold">' + newVal + '</td>'
+                            + '</tr>';
+                    }).join('');
+
+                    const tableHtml = rowsHtml
+                        ? '<div class="table-responsive mt-2"><table class="table table-sm table-bordered mb-0 small">'
+                            + '<thead class="thead-light"><tr><th>Field</th><th>Sebelum</th><th>Sesudah</th></tr></thead>'
+                            + '<tbody>' + rowsHtml + '</tbody></table></div>'
+                        : '';
+
+                    return '<div class="p-3 mb-2 border" style="border-radius:14px;border-color:#f1f5f9 !important;background:#fafaf9;">'
+                        + '<div class="d-flex justify-content-between align-items-center small">'
+                        + '<div><span class="badge badge-pill px-2 py-1 mr-2" style="background:#e0f2fe;color:#0284c7;">' + action + '</span>'
+                        + '<strong>' + userName + '</strong></div>'
+                        + '<span class="text-muted">' + time + '</span>'
+                        + '</div>'
+                        + tableHtml
+                        + '</div>';
+                }).join('');
+            }
+
             const table = $('#mutation-table').DataTable({
                 processing: true,
                 serverSide: true,
@@ -266,60 +314,37 @@
                     }
                     $('#mutationHistoryBody').html(renderLogs(logs));
                 }).fail(function () {
-                    $('#mutationHistoryBody').html('<p class="text-danger small mb-0">Gagal memuat riwayat.</p>');
+                    $('#mutationHistoryBody').html('<p class="text-danger small mb-0">Gagal memuat riwayat perubahan.</p>');
                 });
             });
 
-            function escapeHtml(str) {
-                if (str === null || str === undefined) return '-';
-                return String(str)
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            }
+            document.addEventListener('submit', async function (e) {
+                const form = e.target.closest('.form-delete-mutation');
+                if (!form) return;
 
-            function formatVal(val) {
-                if (val === null || val === undefined || val === '') return '<span class="text-muted font-italic">kosong</span>';
-                return escapeHtml(val);
-            }
+                e.preventDefault();
+                const label = form.getAttribute('data-mutation-label') || 'mutasi ini';
 
-            function renderLogs(logs) {
-                return logs.map(function (log) {
-                    const isCreate = log.action === 'created';
-                    const isDelete = log.action === 'deleted';
-                    const isPost = log.action === 'posted';
-                    const badgeStyle = isCreate
-                        ? 'background:#e0f2fe;color:#0284c7;'
-                        : (isPost ? 'background:#d1fae5;color:#059669;'
-                        : (isDelete ? 'background:#fee2e2;color:#dc2626;' : 'background:#ffedd5;color:#d97706;'));
-                    const actionLabel = isCreate ? 'DIBUAT' : (isPost ? 'DIPOSTING' : (isDelete ? 'DIHAPUS' : 'DIUPDATE'));
-
-                    let changesHtml = '';
-                    if (log.changes && typeof log.changes === 'object') {
-                        const rows = Object.entries(log.changes).map(function (entry) {
-                            const field = entry[0], diff = entry[1];
-                            return '<li class="mb-1"><strong>' + escapeHtml(field) + '</strong>: '
-                                + '<span class="text-danger">' + formatVal(diff.old) + '</span>'
-                                + ' <i class="fa fa-long-arrow-right mx-1 text-muted"></i> '
-                                + '<span class="text-success font-weight-semibold">' + formatVal(diff.new) + '</span></li>';
-                        }).join('');
-                        if (rows) {
-                            changesHtml = '<ul class="list-unstyled small mb-0 mt-2 pl-2 border-left" style="border-color:#e2e8f0 !important;">' + rows + '</ul>';
-                        }
+                if (typeof window.swConfirm === 'function') {
+                    const res = await window.swConfirm({
+                        title: 'Hapus Mutasi?',
+                        text: 'Yakin ingin menghapus mutasi ' + label + '? Data jurnal terkait juga akan dihapus.',
+                        icon: 'warning',
+                        confirmButtonText: 'Ya, Hapus',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#94a3b8'
+                    });
+                    if (res && res.isConfirmed) {
+                        form.submit();
                     }
+                    return;
+                }
 
-                    return '<div class="p-3 mb-2" style="background:#fafaf9;border-radius:14px;border:1px solid #f1f5f9;">'
-                        + '<div class="d-flex flex-wrap align-items-center justify-content-between">'
-                        + '  <div>'
-                        + '    <span class="badge badge-pill px-2 py-1 mr-2" style="' + badgeStyle + '">' + actionLabel + '</span>'
-                        + '    <strong class="small">' + escapeHtml(log.user_name) + '</strong>'
-                        + (log.user_username ? ' <span class="text-muted small">(@' + escapeHtml(log.user_username) + ')</span>' : '')
-                        + '  </div>'
-                        + '  <span class="text-muted small"><i class="fa fa-clock-o mr-1"></i>' + escapeHtml(log.time) + '</span>'
-                        + '</div>'
-                        + changesHtml
-                        + '</div>';
-                }).join('');
-            }
+                if (window.confirm('Hapus mutasi ' + label + '?')) {
+                    form.submit();
+                }
+            }, true);
         })();
     </script>
 @endsection

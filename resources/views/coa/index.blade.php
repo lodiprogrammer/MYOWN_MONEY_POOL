@@ -353,5 +353,35 @@
                 }).join('');
             }
         })();
+
+        document.addEventListener('submit', async function (e) {
+                const form = e.target.closest('.form-delete-coa');
+                if (!form) return;
+
+                e.preventDefault();
+
+                const coaLabel = form.getAttribute('data-coa-label') || 'COA ini';
+
+                if (typeof window.swConfirm === 'function') {
+                    const result = await window.swConfirm({
+                        title: 'Hapus COA?',
+                        text: 'Yakin ingin menghapus COA ' + coaLabel + '? Tindakan ini tidak bisa dibatalkan.',
+                        icon: 'warning',
+                        confirmButtonText: 'Ya, Hapus',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#94a3b8'
+                    });
+
+                    if (result && result.isConfirmed) {
+                        form.submit();
+                    }
+                    return;
+                }
+
+                if (window.confirm('Hapus COA ' + coaLabel + '?')) {
+                    form.submit();
+                }
+            }, true);        
     </script>
 @endsection

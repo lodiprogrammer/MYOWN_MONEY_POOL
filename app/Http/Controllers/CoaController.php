@@ -90,8 +90,10 @@ class CoaController extends Controller
 
                 $edit = '<a href="' . route('coa.edit', $coa) . '" class="btn btn-sm btn-soft-yellow" title="Edit"><i class="fa fa-pencil"></i></a>';
 
-                $destroy = '<form action="' . route('coa.destroy', $coa) . '" method="POST" class="d-inline"'
-                    . ' onsubmit="return confirm(\'Hapus COA ' . e($coa->number) . ' - ' . e($coa->name) . '?\');">'
+                $coaLabel = e($coa->number . ' - ' . $coa->name);
+
+                $destroy = '<form action="' . route('coa.destroy', $coa) . '" method="POST" class="d-inline form-delete-coa"'
+                    . ' data-coa-label="' . $coaLabel . '">'
                     . csrf_field() . method_field('DELETE')
                     . '<button type="submit" class="btn btn-sm btn-light border text-danger" style="border-radius:12px;" title="Hapus"><i class="fa fa-trash"></i></button>'
                     . '</form>';

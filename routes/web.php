@@ -20,11 +20,6 @@ Route::middleware('guest')->group(function () {
         ->name('login.store');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Authenticated routes
-|--------------------------------------------------------------------------
-*/
 Route::middleware('auth')->group(function () {
     // Root redirect
     Route::get('/', fn () => redirect()->route('dashboard'));
@@ -51,12 +46,19 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('coa', CoaController::class)->except(['show']);
 
+    // Quick Entry (Mobile / Simpel Double-Entry) + Account Mutation
+    Route::get('account-mutation/quick', [AccountMutationController::class, 'quickCreate'])
+        ->name('account-mutation.quick');
+    Route::post('account-mutation/quick', [AccountMutationController::class, 'storeQuick'])
+        ->name('account-mutation.quick.store');
+
     Route::get('account-mutation/data', [AccountMutationController::class, 'data'])
         ->name('account-mutation.data');
     Route::get('account-mutation/{accountMutation}/logs', [AccountMutationController::class, 'logs'])
         ->name('account-mutation.logs');
     Route::resource('account-mutation', AccountMutationController::class)
         ->except(['show']);
+
     Route::get('general-ledger', [GeneralLedgerController::class, 'index'])->name('general-ledger.index');
     Route::get('general-ledger/print', [GeneralLedgerController::class, 'print'])->name('general-ledger.print');
 });

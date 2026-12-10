@@ -52,6 +52,11 @@
         color: #64748b;
         background: #ffffff;
     }
+
+    .is-invalid-field {
+        border-color: #dc2626 !important;
+        background-color: #fef2f2 !important;
+    }
 </style>
 @endsection
 
@@ -66,7 +71,7 @@
         </div>
     @endif
 
-    <form id="form-account-mutation" method="POST"
+    <form id="form-account-mutation" method="POST" novalidate
         action="{{ $isEdit ? route('account-mutation.update', $mutation->id) : route('account-mutation.store') }}">
         @csrf
         @if ($isEdit)
@@ -91,8 +96,7 @@
                         <label for="date" class="small font-weight-bold">Tanggal <span class="text-danger">*</span></label>
                         <input type="date" name="date" id="date" class="form-control form-control-sm"
                             style="border-radius: 12px;"
-                            value="{{ old('date', $isEdit ? optional($mutation->date)->format('Y-m-d') : date('Y-m-d')) }}"
-                            required>
+                            value="{{ old('date', $isEdit ? optional($mutation->date)->format('Y-m-d') : date('Y-m-d')) }}">
                     </div>
 
                     <div class="col-md-4 form-group">
@@ -143,7 +147,7 @@
                             <tr>
                                 <th width="5%" class="text-center">#</th>
                                 <th width="15%">Kode COA</th>
-                                <th width="24%">Akun COA</th>
+                                <th width="24%">Akun COA <span class="text-danger">*</span></th>
                                 <th>Keterangan</th>
                                 <th width="15%" class="text-right">Debit (Rp)</th>
                                 <th width="15%" class="text-right">Credit (Rp)</th>
@@ -215,9 +219,36 @@
     const MAX_AUTOCOMPLETE = 5;
     const tbody = $('#table-mutation-detail tbody');
 
-    // Menu floating tunggal di body agar tidak pernah terpotong table-responsive / soft-card
     const $floatingMenu = $('<div id="floating-coa-menu" class="coa-ac-menu" style="position:fixed; z-index:9999; display:none;"></div>').appendTo('body');
-    let activeTarget = null; // { $search, $select, $numInput }
+    let activeTarget = null;
+
+    function notifyValidation(message, title = 'Data Belum Lengkap') {
+        if (typeof window.swAlert === 'function') {
+            return window.swAlert({
+                title: title,
+                text: message,
+                icon: 'warning',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#d97706'
+            });
+        }
+        if (typeof Swal !== 'undefined') {
+            return Swal.fire({
+                title: title,
+                text: message,
+                icon: 'warning',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#d97706'
+            });
+        }
+        window.alert(message);
+        return Promise.resolve({ isConfirmed: true });
+    }
+
+    function clearInvalidMarks() {
+        $('#date').removeClass('is-invalid-field');
+        tbody.find('.row-coa-search, .row-debit, .row-credit').removeClass('is-invalid-field');
+    }
 
     function toMoney(val) {
         return window.MoneyInput ? window.MoneyInput.toInt(val) : (parseInt(String(val || '0').replace(/\D/g, ''), 10) || 0);
@@ -312,7 +343,7 @@
 
         activeTarget.$select.val(String(coa.id)).trigger('change');
         activeTarget.$numInput.val(coa.number || '');
-        activeTarget.$search.val(`${coa.number} — ${coa.name}`);
+        activeTarget.$search.val(`${coa.number} — ${coa.name}`).removeClass('is-invalid-field');
         hideFloatingMenu();
     });
 
@@ -376,7 +407,7 @@
                     <div class="coa-ac-wrap">
                         <input type="text" class="form-control form-control-sm row-coa-search"
                             style="border-radius:10px;" placeholder="Ketik kode / nama COA (maks. 5)..." autocomplete="off">
-                        <select name="details[${idx}][coa_id]" class="d-none row-coa" required>
+                        <select name="details[${idx}][coa_id]" class="d-none row-coa">
                             ${buildCoaOptions(data.coa_id || '')}
                         </select>
                     </div>
@@ -460,11 +491,22 @@
         $(this).closest('tr').find('.row-number').val(num);
     });
 
-    tbody.on('input', '.row-debit, .row-credit', recalcTotals);
+    tbody.on('input', '.row-debit, .row-credit', function () {
+        $(this).removeClass('is-invalid-field');
+        recalcTotals();
+    });
+
+    tbody.on('input', '.row-coa-search', function () {
+        $(this).removeClass('is-invalid-field');
+    });
+
+    $('#date').on('change input', function () {
+        $(this).removeClass('is-invalid-field');
+    });
 
     tbody.on('click', '.btn-remove-row', function () {
         if (tbody.find('tr').length <= 2) {
-            alert('Minimal harus ada 2 baris jurnal (Debit & Credit).');
+            notifyValidation('Minimal harus ada 2 baris jurnal (Debit & Credit).', 'Baris Minimal');
             return;
         }
         hideFloatingMenu();
@@ -492,14 +534,90 @@
     });
 
     $('#form-account-mutation').on('submit', function (e) {
+        clearInvalidMarks();
         recalcTotals();
+
+        const dateVal = String($('#date').val() || '').trim();
+        if (!dateVal) {
+            e.preventDefault();
+            $('#date').addClass('is-invalid-field').focus();
+            notifyValidation('Tanggal mutasi wajib diisi terlebih dahulu.', 'Tanggal Kosong');
+            return;
+        }
+
+        const $rows = tbody.find('tr');
+        if ($rows.length < 2) {
+            e.preventDefault();
+            notifyValidation('Minimal harus ada 2 baris rincian jurnal sebelum menyimpan.', 'Rincian Jurnal Kurang');
+            return;
+        }
+
+        let hasEmptyCoa = false;
+        let hasZeroAmountRow = false;
+        let hasBothDebitCreditRow = false;
+        let firstInvalidEl = null;
+
+        $rows.each(function (idx) {
+            const $tr = $(this);
+            const coaId = String($tr.find('.row-coa').val() || '').trim();
+            const $coaSearch = $tr.find('.row-coa-search');
+            const $debitInput = $tr.find('.row-debit');
+            const $creditInput = $tr.find('.row-credit');
+            const debitVal = toMoney($debitInput.val());
+            const creditVal = toMoney($creditInput.val());
+
+            if (!coaId) {
+                hasEmptyCoa = true;
+                $coaSearch.addClass('is-invalid-field');
+                if (!firstInvalidEl) firstInvalidEl = $coaSearch[0];
+            }
+
+            if (debitVal <= 0 && creditVal <= 0) {
+                hasZeroAmountRow = true;
+                $debitInput.addClass('is-invalid-field');
+                $creditInput.addClass('is-invalid-field');
+                if (!firstInvalidEl) firstInvalidEl = $debitInput[0];
+            }
+
+            if (debitVal > 0 && creditVal > 0) {
+                hasBothDebitCreditRow = true;
+                $debitInput.addClass('is-invalid-field');
+                $creditInput.addClass('is-invalid-field');
+                if (!firstInvalidEl) firstInvalidEl = $debitInput[0];
+            }
+        });
+
+        if (hasEmptyCoa) {
+            e.preventDefault();
+            if (firstInvalidEl) firstInvalidEl.focus();
+            notifyValidation('Akun Detail COA wajib dipilih dari daftar pada setiap baris jurnal.', 'Akun COA Belum Dipilih');
+            return;
+        }
+
+        if (hasBothDebitCreditRow) {
+            e.preventDefault();
+            if (firstInvalidEl) firstInvalidEl.focus();
+            notifyValidation('Pada satu baris jurnal, isi salah satu saja antara Debit atau Credit.', 'Input Debit & Credit Ganda');
+            return;
+        }
+
+        if (hasZeroAmountRow) {
+            e.preventDefault();
+            if (firstInvalidEl) firstInvalidEl.focus();
+            notifyValidation('Nominal Debit atau Credit pada setiap baris wajib diisi (lebih dari Rp0).', 'Nominal Masih Kosong');
+            return;
+        }
+
         const status = $('#status').val();
         const totalDebit = toMoney($('#totaldebit').val());
         const totalCredit = toMoney($('#totalcredit').val());
 
         if (status === 'posted' && (totalDebit <= 0 || totalDebit !== totalCredit)) {
             e.preventDefault();
-            alert('Untuk status Posted, Total Debit dan Total Credit harus lebih dari 0 dan seimbang.');
+            notifyValidation(
+                'Untuk status Posted, Total Debit dan Total Credit harus lebih dari Rp0 serta seimbang (selisih Rp0).',
+                'Jurnal Belum Balance'
+            );
         }
     });
 
