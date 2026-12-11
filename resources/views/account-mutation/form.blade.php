@@ -1,205 +1,338 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ isset($title) ? $title : 'Form Account Mutation' }} — MoneyPool</title>
 
-@section('style')
-<style>
-    .coa-ac-wrap {
-        position: relative;
-    }
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    .coa-ac-menu {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        z-index: 1050;
-        display: none;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        margin-top: 3px;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-        overflow: hidden;
-    }
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-    .coa-ac-option {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-        text-align: left;
-        background: #ffffff;
-        border: 0;
-        border-bottom: 1px solid #f1f5f9;
-        padding: 6px 10px;
-        font-size: 0.8rem;
-        color: #1e293b;
-        cursor: pointer;
-    }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #f5f5f4;
+            color: #1e293b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    .coa-ac-option:last-child {
-        border-bottom: 0;
-    }
+        .mp-page {
+            min-height: 100vh;
+            padding-bottom: 88px;
+        }
 
-    .coa-ac-option:hover,
-    .coa-ac-option.active {
-        background: #fef9c3;
-        color: #0f172a;
-    }
+        .mp-hero {
+            background: linear-gradient(115deg, #fffbeb 0%, #fef3c7 52%, #fde68a 100%);
+            border-bottom: 1px solid #e7e5e4;
+            padding: 16px 18px 18px;
+        }
 
-    .coa-ac-empty {
-        padding: 6px 10px;
-        font-size: 0.78rem;
-        color: #64748b;
-        background: #ffffff;
-    }
+        .mp-hero-inner {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
 
-    .is-invalid-field {
-        border-color: #dc2626 !important;
-        background-color: #fef2f2 !important;
-    }
-</style>
-@endsection
+        .mp-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 16px;
+            text-decoration: none;
+        }
 
-@section('content')
+        .mp-back-link:hover {
+            color: #b45309;
+        }
+
+        .mp-quick-pill {
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 14px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mp-main {
+            max-width: 760px;
+            margin: 14px auto 0;
+            padding: 0 14px;
+        }
+
+        .mp-card {
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .mp-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .mp-card-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .mp-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .mp-group {
+            margin-bottom: 12px;
+        }
+
+        .mp-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 4px;
+        }
+
+        /* Font minimal 16px di mobile biar Safari iPhone 12 tidak auto-zoom */
+        .mp-input {
+            width: 100%;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 16px;
+            line-height: 1.35;
+            color: #1e293b;
+            background: #ffffff;
+            outline: none;
+        }
+
+        .mp-input:focus {
+            border-color: #d97706;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+        }
+
+        .mp-input[readonly] {
+            background: #fafaf9;
+            color: #475569;
+        }
+
+        .mp-input.is-invalid-field {
+            border-color: #dc2626 !important;
+            background: #fef2f2 !important;
+        }
+
+        .mp-detail-card {
+            background: #fafaf9;
+            border: 1px solid #e7e5e4;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .mp-btn-add {
+            border: 0;
+            border-radius: 14px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            background: #fef08a;
+            color: #713f12;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mp-btn-remove {
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            padding: 6px 10px;
+            background: #fef2f2;
+            color: #dc2626;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .mp-btn-submit {
+            width: 100%;
+            border: 0;
+            border-radius: 18px;
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            color: #ffffff;
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.25);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        .mp-btn-submit:active {
+            transform: scale(0.98);
+        }
+
+        .mp-balance-pill {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        /* Bottom Sheet COA */
+        .mp-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 1060;
+            display: none;
+        }
+
+        .mp-backdrop.is-open {
+            display: block;
+        }
+
+        .mp-sheet {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            max-width: 640px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 24px 24px 0 0;
+            padding: 14px 16px 24px;
+            z-index: 1070;
+            transform: translateY(100%);
+            transition: transform 0.25s ease;
+            max-height: 76vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mp-sheet.is-open {
+            transform: translateY(0);
+        }
+
+        .mp-coa-list {
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .mp-coa-item {
+            width: 100%;
+            text-align: left;
+            background: #ffffff;
+            border: 0;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 11px 10px;
+            font-size: 15px;
+            color: #1e293b;
+            cursor: pointer;
+        }
+
+        .mp-coa-item:hover {
+            background: #fef9c3;
+        }
+
+        /* Bottom Bar: Home, PIN, Logout */
+        .mp-bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1050;
+            background: #ffffff;
+            border-top: 1px solid #e7e5e4;
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+            padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .mp-bottom-inner {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        .mp-nav-link {
+            background: transparent;
+            border: 0;
+            padding: 4px 16px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .mp-nav-link.is-active,
+        .mp-nav-link:hover {
+            color: #b45309;
+        }
+
+        .mp-nav-link i {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
     @php
-        $isEdit = isset($mutation) && $mutation->exists;
-    @endphp
+        $editing = (isset($isEdit) && $isEdit) || (isset($mutation) && $mutation->exists);
+        $mutationDate = ($editing && isset($mutation) && $mutation->date) ? $mutation->date->format('Y-m-d') : date('Y-m-d');
+        $oldDate = old('date', $mutationDate);
+        $currentStatus = (isset($mutation) && isset($mutation->status)) ? (string) $mutation->status : 'posted';
+        $oldStatus = old('status', $currentStatus);
+        $currentNote = ($editing && isset($mutation) && isset($mutation->note)) ? trim((string) $mutation->note) : '';
+        $oldNote = old('note', $currentNote);
+        $voucherBadge = ($editing && isset($mutation) && !empty($mutation->voucher_number)) ? (string) $mutation->voucher_number : '';
 
-    @if ($errors->any())
-        <div class="alert alert-danger border-0 small mb-3" style="border-radius: 14px;">
-            <i class="fa fa-exclamation-triangle mr-1"></i>{{ $errors->first() }}
-        </div>
-    @endif
+        $coaList = (isset($coas) ? collect($coas) : collect())->map(function ($c) {
+            return [
+                'id' => $c->id,
+                'number' => $c->number,
+                'name' => $c->name,
+            ];
+        })->values()->all();
 
-    <form id="form-account-mutation" method="POST" novalidate
-        action="{{ $isEdit ? route('account-mutation.update', $mutation->id) : route('account-mutation.store') }}">
-        @csrf
-        @if ($isEdit)
-            @method('PUT')
-        @endif
-
-        <div class="soft-card mb-3">
-            <div class="soft-card-header d-flex align-items-center justify-content-between">
-                <h6 class="font-weight-bold mb-0">
-                    {{ $isEdit ? 'Edit Account Mutation' : 'Tambah Account Mutation' }}
-                </h6>
-                @if ($isEdit && $mutation->voucher_number)
-                    <span class="badge badge-pill px-3 py-1" style="background:#e0f2fe; color:#0284c7;">
-                        {{ $mutation->voucher_number }}
-                    </span>
-                @endif
-            </div>
-
-            <div class="soft-card-body">
-                <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label for="date" class="small font-weight-bold">Tanggal <span class="text-danger">*</span></label>
-                        <input type="date" name="date" id="date" class="form-control form-control-sm"
-                            style="border-radius: 12px;"
-                            value="{{ old('date', $isEdit ? optional($mutation->date)->format('Y-m-d') : date('Y-m-d')) }}">
-                    </div>
-
-                    <div class="col-md-4 form-group">
-                        <label for="status" class="small font-weight-bold">Status Posting</label>
-                        <select name="status" id="status" class="form-control form-control-sm" style="border-radius: 12px;">
-                            <option value="posted" {{ old('status', $mutation->status ?? 'posted') === 'posted' ? 'selected' : '' }}>
-                                Posted (Masuk Jurnal / GL)
-                            </option>
-                            <option value="draft" {{ old('status', $mutation->status ?? 'posted') === 'draft' ? 'selected' : '' }}>
-                                Draft (Simpan Dulu)
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-4 form-group">
-                        <label class="small font-weight-bold d-block">Keseimbangan Jurnal</label>
-                        <span id="balance-indicator" class="badge badge-pill px-3 py-2 mt-1"
-                            style="background:#f1f5f9; color:#64748b;">
-                            Selisih: Rp0
-                        </span>
-                    </div>
-                </div>
-
-                <div class="form-group mb-0">
-                    <label for="note" class="small font-weight-bold">Catatan</label>
-                    <textarea name="note" id="note" rows="2" class="form-control form-control-sm"
-                        style="border-radius: 12px;"
-                        placeholder="Contoh: Gaji bulanan / alokasi Dana Darurat & Buy Home / belanja">{{ old('note', $isEdit ? trim((string) $mutation->note) : '') }}</textarea>
-                </div>
-            </div>
-        </div>
-
-        <div class="soft-card mb-3">
-            <div class="soft-card-header d-flex align-items-center justify-content-between">
-                <div>
-                    <h6 class="font-weight-bold mb-0">Rincian Jurnal (Debit &amp; Credit)</h6>
-                    <small class="text-muted">Setiap posting akan menulis baris ke jurnal / General Ledger</small>
-                </div>
-                <button type="button" class="btn btn-sm btn-soft-yellow" id="btn-add-row">
-                    <i class="fa fa-plus mr-1"></i>Tambah Baris (F3)
-                </button>
-            </div>
-
-            <div class="soft-card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover small mb-0" id="table-mutation-detail">
-                        <thead class="thead-light">
-                            <tr>
-                                <th width="5%" class="text-center">#</th>
-                                <th width="15%">Kode COA</th>
-                                <th width="24%">Akun COA <span class="text-danger">*</span></th>
-                                <th>Keterangan</th>
-                                <th width="15%" class="text-right">Debit (Rp)</th>
-                                <th width="15%" class="text-right">Credit (Rp)</th>
-                                <th width="5%" class="text-center"></th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                        <tfoot>
-                            <tr>
-                                <th colspan="4" class="text-right font-weight-bold align-middle">Total</th>
-                                <th>
-                                    <input type="text" id="totaldebit"
-                                        class="form-control form-control-sm text-right font-weight-bold money-input"
-                                        style="border-radius: 10px;" value="0" readonly>
-                                </th>
-                                <th>
-                                    <input type="text" id="totalcredit"
-                                        class="form-control form-control-sm text-right font-weight-bold money-input"
-                                        style="border-radius: 10px;" value="0" readonly>
-                                </th>
-                                <th></th>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-
-                <div class="d-flex align-items-center mt-4 pt-3 border-top" style="border-color: #f1f5f9 !important;">
-                    <button type="submit" class="btn btn-sm btn-soft-yellow mr-2">
-                        <i class="fa fa-save mr-1"></i>{{ $isEdit ? 'Simpan Perubahan' : 'Simpan Mutasi' }}
-                    </button>
-                    <a href="{{ route('account-mutation.index') }}" class="btn btn-sm btn-light border"
-                        style="border-radius: 12px;">Batal</a>
-                </div>
-            </div>
-        </div>
-    </form>
-@endsection
-
-@section('script')
-@php
-    $coaList = ($coas ?? collect())->map(function ($c) {
-        return [
-            'id' => $c->id,
-            'number' => $c->number,
-            'name' => $c->name,
-        ];
-    })->values()->all();
-
-    $initialRows = old('details');
-    if (!is_array($initialRows)) {
-        $initialRows = ($isEdit && $mutation->relationLoaded('details'))
-            ? $mutation->details->map(function ($d) {
+        $oldDetails = old('details');
+        if (is_array($oldDetails)) {
+            $initialRows = $oldDetails;
+        } elseif ($editing && isset($mutation) && $mutation->relationLoaded('details')) {
+            $initialRows = $mutation->details->map(function ($d) {
                 return [
                     'coa_id' => $d->coa_id,
                     'account_number' => $d->account_number,
@@ -207,426 +340,500 @@
                     'debit' => $d->debit,
                     'credit' => $d->credit,
                 ];
-            })->values()->all()
-            : [];
-    }
-@endphp
-
-<script>
-(function ($) {
-    const COA_ITEMS = @json($coaList);
-    const INITIAL_ROWS = @json($initialRows);
-    const MAX_AUTOCOMPLETE = 5;
-    const tbody = $('#table-mutation-detail tbody');
-
-    const $floatingMenu = $('<div id="floating-coa-menu" class="coa-ac-menu" style="position:fixed; z-index:9999; display:none;"></div>').appendTo('body');
-    let activeTarget = null;
-
-    function notifyValidation(message, title = 'Data Belum Lengkap') {
-        if (typeof window.swAlert === 'function') {
-            return window.swAlert({
-                title: title,
-                text: message,
-                icon: 'warning',
-                confirmButtonText: 'OK',
-                confirmButtonColor: '#d97706'
-            });
-        }
-        if (typeof Swal !== 'undefined') {
-            return Swal.fire({
-                title: title,
-                text: message,
-                icon: 'warning',
-                confirmButtonText: 'OK',
-                confirmButtonColor: '#d97706'
-            });
-        }
-        window.alert(message);
-        return Promise.resolve({ isConfirmed: true });
-    }
-
-    function clearInvalidMarks() {
-        $('#date').removeClass('is-invalid-field');
-        tbody.find('.row-coa-search, .row-debit, .row-credit').removeClass('is-invalid-field');
-    }
-
-    function toMoney(val) {
-        return window.MoneyInput ? window.MoneyInput.toInt(val) : (parseInt(String(val || '0').replace(/\D/g, ''), 10) || 0);
-    }
-
-    function fmtMoney(val) {
-        return window.MoneyInput ? window.MoneyInput.format(val) : String(toMoney(val));
-    }
-
-    function escapeAttr(str) {
-        if (str === null || str === undefined) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function findCoaById(id) {
-        return COA_ITEMS.find(function (c) {
-            return String(c.id) === String(id);
-        }) || null;
-    }
-
-    function buildCoaOptions(selectedId) {
-        let opts = '<option value="">-- Pilih COA --</option>';
-        COA_ITEMS.forEach(function (c) {
-            const sel = String(c.id) === String(selectedId) ? ' selected' : '';
-            opts += `<option value="${c.id}" data-number="${escapeAttr(c.number)}"${sel}>${escapeAttr(c.number)} — ${escapeAttr(c.name)}</option>`;
-        });
-        return opts;
-    }
-
-    function positionFloatingMenu($input) {
-        if (!$input || !$input.length) return;
-        const rect = $input[0].getBoundingClientRect();
-        const menuWidth = Math.max(rect.width, 280);
-        let left = rect.left;
-
-        if (left + menuWidth > window.innerWidth - 12) {
-            left = Math.max(12, window.innerWidth - menuWidth - 12);
-        }
-
-        $floatingMenu.css({
-            position: 'fixed',
-            top: (rect.bottom + 3) + 'px',
-            left: left + 'px',
-            width: menuWidth + 'px',
-            zIndex: 9999
-        });
-    }
-
-    function hideFloatingMenu() {
-        $floatingMenu.hide().empty();
-        activeTarget = null;
-    }
-
-    function renderFloatingMenu(target, query) {
-        activeTarget = target;
-        const q = String(query || '').trim().toLowerCase();
-        const matches = COA_ITEMS.filter(function (c) {
-            if (!q) return true;
-            return String(c.number || '').toLowerCase().includes(q) ||
-                   String(c.name || '').toLowerCase().includes(q);
-        }).slice(0, MAX_AUTOCOMPLETE);
-
-        $floatingMenu.empty();
-
-        if (!matches.length) {
-            $floatingMenu.append('<div class="coa-ac-empty">Tidak ada akun COA cocok</div>');
-            positionFloatingMenu(target.$search);
-            $floatingMenu.show();
-            return;
-        }
-
-        matches.forEach(function (c, idx) {
-            const activeCls = idx === 0 ? ' active' : '';
-            const btn = $(`
-                <button type="button" class="coa-ac-option${activeCls}" data-id="${escapeAttr(c.id)}">
-                    <span><strong>${escapeAttr(c.number)}</strong> — ${escapeAttr(c.name)}</span>
-                </button>
-            `);
-            $floatingMenu.append(btn);
-        });
-
-        positionFloatingMenu(target.$search);
-        $floatingMenu.show();
-    }
-
-    $floatingMenu.on('mousedown', '.coa-ac-option', function (e) {
-        e.preventDefault();
-        if (!activeTarget) return;
-
-        const coa = findCoaById($(this).data('id'));
-        if (!coa) return;
-
-        activeTarget.$select.val(String(coa.id)).trigger('change');
-        activeTarget.$numInput.val(coa.number || '');
-        activeTarget.$search.val(`${coa.number} — ${coa.name}`).removeClass('is-invalid-field');
-        hideFloatingMenu();
-    });
-
-    function bindRowAutocomplete($row, initialCoaId) {
-        const target = {
-            $search: $row.find('.row-coa-search'),
-            $select: $row.find('.row-coa'),
-            $numInput: $row.find('.row-number')
-        };
-
-        const initialCoa = findCoaById(initialCoaId);
-        if (initialCoa) {
-            target.$search.val(`${initialCoa.number} — ${initialCoa.name}`);
-            if (!target.$numInput.val()) {
-                target.$numInput.val(initialCoa.number || '');
-            }
-        }
-
-        target.$search.on('focus', function () {
-            renderFloatingMenu(target, $(this).val());
-        });
-
-        target.$search.on('input', function () {
-            const val = $(this).val();
-            const currentCoa = findCoaById(target.$select.val());
-            const expectedLabel = currentCoa ? `${currentCoa.number} — ${currentCoa.name}` : '';
-
-            if (!currentCoa || val.trim() !== expectedLabel.trim()) {
-                target.$select.val('').trigger('change');
-                target.$numInput.val('');
-            }
-            renderFloatingMenu(target, val);
-        });
-
-        target.$search.on('keydown', function (e) {
-            if (e.key === 'Enter' && $floatingMenu.is(':visible')) {
-                const $first = $floatingMenu.find('.coa-ac-option').first();
-                if ($first.length) {
-                    e.preventDefault();
-                    $first.trigger('mousedown');
-                }
-            } else if (e.key === 'Escape') {
-                hideFloatingMenu();
-            }
-        });
-    }
-
-    function addRow(data = {}) {
-        const idx = tbody.find('tr').length;
-        const debitFormatted = fmtMoney(data.debit ?? 0);
-        const creditFormatted = fmtMoney(data.credit ?? 0);
-
-        const rowHtml = `
-            <tr>
-                <td class="text-center align-middle row-index">${idx + 1}</td>
-                <td>
-                    <input type="text" class="form-control form-control-sm row-number" style="border-radius:10px;"
-                        value="${escapeAttr(data.account_number || '')}" readonly>
-                </td>
-                <td>
-                    <div class="coa-ac-wrap">
-                        <input type="text" class="form-control form-control-sm row-coa-search"
-                            style="border-radius:10px;" placeholder="Ketik kode / nama COA (maks. 5)..." autocomplete="off">
-                        <select name="details[${idx}][coa_id]" class="d-none row-coa">
-                            ${buildCoaOptions(data.coa_id || '')}
-                        </select>
-                    </div>
-                </td>
-                <td>
-                    <input type="text" name="details[${idx}][description]" class="form-control form-control-sm"
-                        style="border-radius:10px;" placeholder="Keterangan baris" value="${escapeAttr(data.description || '')}">
-                </td>
-                <td>
-                    <input type="text" name="details[${idx}][debit]"
-                        class="form-control form-control-sm text-right row-debit money-input" style="border-radius:10px;" value="${escapeAttr(debitFormatted)}">
-                </td>
-                <td>
-                    <input type="text" name="details[${idx}][credit]"
-                        class="form-control form-control-sm text-right row-credit money-input" style="border-radius:10px;" value="${escapeAttr(creditFormatted)}">
-                </td>
-                <td class="text-center align-middle">
-                    <button type="button" class="btn btn-sm btn-light border text-danger btn-remove-row" style="border-radius:10px;" title="Hapus baris">
-                        <i class="fa fa-times"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
-
-        tbody.append(rowHtml);
-        const $newRow = tbody.find('tr').last();
-        if (window.MoneyInput) {
-            window.MoneyInput.scan($newRow[0]);
-        }
-        bindRowAutocomplete($newRow, data.coa_id || '');
-        const $sel = $newRow.find('.row-coa option:selected');
-        if ($sel.length && !$newRow.find('.row-number').val()) {
-            $newRow.find('.row-number').val($sel.data('number') || '');
-        }
-        recalcTotals();
-    }
-
-    function reindexRows() {
-        tbody.find('tr').each(function (i) {
-            $(this).find('.row-index').text(i + 1);
-            $(this).find('.row-coa').attr('name', `details[${i}][coa_id]`);
-            $(this).find('input[name$="[description]"]').attr('name', `details[${i}][description]`);
-            $(this).find('.row-debit').attr('name', `details[${i}][debit]`);
-            $(this).find('.row-credit').attr('name', `details[${i}][credit]`);
-        });
-    }
-
-    function recalcTotals() {
-        let totalDebit = 0;
-        let totalCredit = 0;
-
-        tbody.find('tr').each(function () {
-            totalDebit += toMoney($(this).find('.row-debit').val());
-            totalCredit += toMoney($(this).find('.row-credit').val());
-        });
-
-        $('#totaldebit').val(fmtMoney(totalDebit));
-        $('#totalcredit').val(fmtMoney(totalCredit));
-
-        const diff = Math.abs(totalDebit - totalCredit);
-        const indicator = $('#balance-indicator');
-        if (totalDebit === 0 && totalCredit === 0) {
-            indicator.attr('style', 'background:#f1f5f9; color:#64748b;').text('Selisih: Rp0');
-        } else if (diff === 0) {
-            indicator.attr('style', 'background:#d1fae5; color:#059669;').text('Balanced (Debit = Kredit)');
+            })->values()->all();
         } else {
-            indicator.attr('style', 'background:#fee2e2; color:#dc2626;').text('Tidak Balance — Selisih: Rp' + fmtMoney(diff));
+            $initialRows = [];
         }
-    }
+    @endphp
 
-    $('#btn-add-row').on('click', function () { addRow(); });
-    $(document).on('keydown', function (e) {
-        if (e.key === 'F3') {
-            e.preventDefault();
-            addRow();
+    <div class="mp-page">
+        <header class="mp-hero">
+            <div class="mp-hero-inner">
+                <a href="{{ route('account-mutation.index') }}" class="mp-back-link">
+                    <i class="fa fa-arrow-left"></i>
+                    <span>{{ $editing ? 'Edit Mutasi' : 'Tambah Mutasi' }}</span>
+                </a>
+                <a href="{{ route('account-mutation.quick') }}" class="mp-quick-pill">
+                    <i class="fa fa-bolt"></i>
+                    <span>Quick Entry</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="mp-main">
+            @if ($errors->any())
+                <div style="background:#fee2e2; color:#991b1b; padding:12px 14px; border-radius:14px; margin-bottom:12px; font-size:13px; font-weight:600;">
+                    <i class="fa fa-exclamation-triangle"></i> {{ $errors->first() }}
+                </div>
+            @endif
+
+            <form id="form-account-mutation" method="POST" novalidate
+                action="{{ $editing ? route('account-mutation.update', $mutation->id) : route('account-mutation.store') }}">
+                @csrf
+                @if ($editing)
+                    @method('PUT')
+                @endif
+
+                <section class="mp-card">
+                    <div class="mp-card-head">
+                        <h2 class="mp-card-title">
+                            Informasi Mutasi
+                            @if ($voucherBadge !== '')
+                                <span style="margin-left:6px; background:#fef3c7; color:#92400e; font-size:11px; padding:3px 8px; border-radius:999px;">{{ $voucherBadge }}</span>
+                            @endif
+                        </h2>
+                        <span id="balance-indicator" class="mp-balance-pill">Selisih: Rp0</span>
+                    </div>
+
+                    <div class="mp-grid-2">
+                        <div class="mp-group">
+                            <label for="date" class="mp-label">Tanggal *</label>
+                            <input type="date" name="date" id="date" class="mp-input" value="{{ $oldDate }}">
+                        </div>
+
+                        <div class="mp-group">
+                            <label for="status" class="mp-label">Status</label>
+                            <select name="status" id="status" class="mp-input">
+                                <option value="posted" {{ $oldStatus === 'posted' ? 'selected' : '' }}>Posted</option>
+                                <option value="draft" {{ $oldStatus === 'draft' ? 'selected' : '' }}>Draft</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mp-group" style="margin-bottom:0;">
+                        <label for="note" class="mp-label">Catatan</label>
+                        <textarea name="note" id="note" rows="2" class="mp-input"
+                            placeholder="Contoh: Gaji bulanan / alokasi pool / belanja">{{ $oldNote }}</textarea>
+                    </div>
+                </section>
+
+                <section class="mp-card">
+                    <div class="mp-card-head">
+                        <div>
+                            <h2 class="mp-card-title">Rincian Jurnal</h2>
+                            <small style="color:#64748b;">Minimal 2 baris seimbang (Debit &amp; Credit)</small>
+                        </div>
+                        <button type="button" class="mp-btn-add" id="btn-add-row">
+                            <i class="fa fa-plus"></i><span>Baris</span>
+                        </button>
+                    </div>
+
+                    <div id="mutation-detail-cards"></div>
+
+                    <div style="background:#fafaf9; border:1px solid #e7e5e4; border-radius:14px; padding:12px; margin-top:8px;">
+                        <div class="mp-grid-2">
+                            <div>
+                                <label class="mp-label">Total Debit</label>
+                                <input type="text" id="totaldebit" class="mp-input" style="text-align:right; font-weight:700;" value="0" readonly>
+                            </div>
+                            <div>
+                                <label class="mp-label">Total Credit</label>
+                                <input type="text" id="totalcredit" class="mp-input" style="text-align:right; font-weight:700;" value="0" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <button type="submit" class="mp-btn-submit">
+                            <i class="fa fa-save"></i> {{ $editing ? 'Simpan Perubahan' : 'Simpan Mutasi' }}
+                        </button>
+                    </div>
+                </section>
+            </form>
+        </main>
+    </div>
+
+    <div id="coaPickerBackdrop" class="mp-backdrop"></div>
+    <div id="coaPickerSheet" class="mp-sheet" role="dialog" aria-modal="true">
+        <div style="width:40px;height:4px;border-radius:999px;background:#d6d3d1;margin:0 auto 10px;"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <h6 style="margin:0; font-size:16px; font-weight:700; color:#1e293b;">Pilih Akun COA</h6>
+            <button type="button" id="btnCloseCoaPicker" class="mp-btn-remove" style="background:#f5f5f4; border-color:#e7e5e4; color:#334155;">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+        <input type="text" id="coaPickerSearch" class="mp-input" placeholder="Ketik kode atau nama akun COA..." autocomplete="off">
+        <div id="coaPickerList" class="mp-coa-list"></div>
+    </div>
+
+    {{-- Bottom Navigation: Home, PIN, Logout --}}
+    <nav class="mp-bottom-nav" aria-label="Bottom Navigation">
+        <div class="mp-bottom-inner">
+            <a href="{{ route('dashboard') }}" class="mp-nav-link">
+                <i class="fa fa-home"></i>
+                <span>Home</span>
+            </a>
+
+            <a href="{{ route('account-mutation.quick') }}" class="mp-nav-link">
+                <i class="fa fa-bolt"></i>
+                <span>Quick Entry</span>
+            </a>
+
+            <form id="logoutForm" method="POST" action="{{ route('logout') }}" style="margin:0;">
+                @csrf
+                <button type="submit" class="mp-nav-link">
+                    <i class="fa fa-sign-out"></i>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <script>
+    (function ($) {
+        const COA_ITEMS = {!! json_encode($coaList) !!};
+        const INITIAL_ROWS = {!! json_encode($initialRows) !!};
+        const $container = $('#mutation-detail-cards');
+
+        let $activeCardForCoa = null;
+
+        function notifyForm(message, title = 'Data Belum Lengkap') {
+            if (typeof Swal !== 'undefined') {
+                return Swal.fire({
+                    title: title,
+                    text: message,
+                    icon: 'warning',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#d97706'
+                });
+            }
+            window.alert(message);
+            return Promise.resolve({ isConfirmed: true });
         }
-    });
 
-    tbody.on('change', '.row-coa', function () {
-        const num = $(this).find('option:selected').data('number') || '';
-        $(this).closest('tr').find('.row-number').val(num);
-    });
-
-    tbody.on('input', '.row-debit, .row-credit', function () {
-        $(this).removeClass('is-invalid-field');
-        recalcTotals();
-    });
-
-    tbody.on('input', '.row-coa-search', function () {
-        $(this).removeClass('is-invalid-field');
-    });
-
-    $('#date').on('change input', function () {
-        $(this).removeClass('is-invalid-field');
-    });
-
-    tbody.on('click', '.btn-remove-row', function () {
-        if (tbody.find('tr').length <= 2) {
-            notifyValidation('Minimal harus ada 2 baris jurnal (Debit & Credit).', 'Baris Minimal');
-            return;
-        }
-        hideFloatingMenu();
-        $(this).closest('tr').remove();
-        reindexRows();
-        recalcTotals();
-    });
-
-    $(document).on('mousedown', function (e) {
-        if (!$(e.target).closest('.coa-ac-wrap, #floating-coa-menu').length) {
-            hideFloatingMenu();
-        }
-    });
-
-    $(window).on('scroll resize', function () {
-        if ($floatingMenu.is(':visible') && activeTarget) {
-            positionFloatingMenu(activeTarget.$search);
-        }
-    });
-
-    $('.table-responsive').on('scroll', function () {
-        if ($floatingMenu.is(':visible') && activeTarget) {
-            positionFloatingMenu(activeTarget.$search);
-        }
-    });
-
-    $('#form-account-mutation').on('submit', function (e) {
-        clearInvalidMarks();
-        recalcTotals();
-
-        const dateVal = String($('#date').val() || '').trim();
-        if (!dateVal) {
-            e.preventDefault();
-            $('#date').addClass('is-invalid-field').focus();
-            notifyValidation('Tanggal mutasi wajib diisi terlebih dahulu.', 'Tanggal Kosong');
-            return;
+        function toInt(val) {
+            const digits = String(val || '').replace(/\D/g, '');
+            return digits ? (parseInt(digits, 10) || 0) : 0;
         }
 
-        const $rows = tbody.find('tr');
-        if ($rows.length < 2) {
-            e.preventDefault();
-            notifyValidation('Minimal harus ada 2 baris rincian jurnal sebelum menyimpan.', 'Rincian Jurnal Kurang');
-            return;
+        function formatDot(val) {
+            return toInt(val).toLocaleString('id-ID');
         }
 
-        let hasEmptyCoa = false;
-        let hasZeroAmountRow = false;
-        let hasBothDebitCreditRow = false;
-        let firstInvalidEl = null;
+        function escapeAttr(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
 
-        $rows.each(function (idx) {
-            const $tr = $(this);
-            const coaId = String($tr.find('.row-coa').val() || '').trim();
-            const $coaSearch = $tr.find('.row-coa-search');
-            const $debitInput = $tr.find('.row-debit');
-            const $creditInput = $tr.find('.row-credit');
-            const debitVal = toMoney($debitInput.val());
-            const creditVal = toMoney($creditInput.val());
+        function findCoaById(id) {
+            return COA_ITEMS.find(function (c) {
+                return String(c.id) === String(id);
+            }) || null;
+        }
 
-            if (!coaId) {
-                hasEmptyCoa = true;
-                $coaSearch.addClass('is-invalid-field');
-                if (!firstInvalidEl) firstInvalidEl = $coaSearch[0];
+        function buildCoaOptions(selectedId) {
+            let opts = '<option value="">-- Pilih COA --</option>';
+            COA_ITEMS.forEach(function (c) {
+                const sel = String(c.id) === String(selectedId) ? ' selected' : '';
+                opts += `<option value="${c.id}" data-number="${escapeAttr(c.number)}"${sel}>${escapeAttr(c.number)} — ${escapeAttr(c.name)}</option>`;
+            });
+            return opts;
+        }
+
+        function renderCoaPickerList(query) {
+            const q = String(query || '').trim().toLowerCase();
+            const matches = COA_ITEMS.filter(function (c) {
+                if (!q) return true;
+                return String(c.number || '').toLowerCase().includes(q) ||
+                       String(c.name || '').toLowerCase().includes(q);
+            });
+
+            if (!matches.length) {
+                $('#coaPickerList').html('<div style="text-align:center; color:#64748b; font-size:13px; padding:20px;">Tidak ada akun COA cocok.</div>');
+                return;
             }
 
-            if (debitVal <= 0 && creditVal <= 0) {
-                hasZeroAmountRow = true;
-                $debitInput.addClass('is-invalid-field');
-                $creditInput.addClass('is-invalid-field');
-                if (!firstInvalidEl) firstInvalidEl = $debitInput[0];
+            const html = matches.map(function (c) {
+                return `<button type="button" class="mp-coa-item" data-id="${escapeAttr(c.id)}">
+                    <strong>${escapeAttr(c.number)}</strong> — ${escapeAttr(c.name)}
+                </button>`;
+            }).join('');
+
+            $('#coaPickerList').html(html);
+        }
+
+        function openCoaPicker($card) {
+            $activeCardForCoa = $card;
+            $('#coaPickerSearch').val('');
+            renderCoaPickerList('');
+            $('#coaPickerBackdrop').addClass('is-open');
+            setTimeout(function () {
+                $('#coaPickerSheet').addClass('is-open');
+                $('#coaPickerSearch').focus();
+            }, 10);
+        }
+
+        function closeCoaPicker() {
+            $('#coaPickerSheet').removeClass('is-open');
+            setTimeout(function () {
+                $('#coaPickerBackdrop').removeClass('is-open');
+                $activeCardForCoa = null;
+            }, 220);
+        }
+
+        $(document).on('click', '.row-coa-picker-btn', function () {
+            openCoaPicker($(this).closest('.mp-detail-card'));
+        });
+
+        $('#coaPickerSearch').on('input', function () {
+            renderCoaPickerList($(this).val());
+        });
+
+        $(document).on('click', '.mp-coa-item', function () {
+            if (!$activeCardForCoa) return;
+            const coa = findCoaById($(this).data('id'));
+            if (!coa) return;
+
+            $activeCardForCoa.find('.row-coa').val(String(coa.id)).trigger('change');
+            $activeCardForCoa.find('.row-number').val(coa.number || '');
+            $activeCardForCoa.find('.row-coa-display').val(`${coa.number} — ${coa.name}`).removeClass('is-invalid-field');
+            closeCoaPicker();
+        });
+
+        $('#btnCloseCoaPicker, #coaPickerBackdrop').on('click', closeCoaPicker);
+
+        function addDetailCard(data = {}) {
+            const idx = $container.find('.mp-detail-card').length;
+            const coa = findCoaById(data.coa_id || '');
+            const displayLabel = coa ? `${coa.number} — ${coa.name}` : '';
+            const codeVal = data.account_number || (coa ? coa.number : '');
+
+            const cardHtml = `
+                <div class="mp-detail-card">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                        <span style="font-size:13px; font-weight:700; color:#92400e;">Baris #<span class="row-index">${idx + 1}</span></span>
+                        <button type="button" class="mp-btn-remove btn-remove-row" title="Hapus baris">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+
+                    <div class="mp-grid-2">
+                        <div class="mp-group">
+                            <label class="mp-label">Kode COA</label>
+                            <input type="text" class="mp-input row-number" value="${escapeAttr(codeVal)}" readonly>
+                        </div>
+                        <div class="mp-group">
+                            <label class="mp-label">Akun COA *</label>
+                            <input type="text" class="mp-input row-coa-display row-coa-picker-btn"
+                                placeholder="Tap pilih COA..." value="${escapeAttr(displayLabel)}" readonly>
+                            <select name="details[${idx}][coa_id]" style="display:none;" class="row-coa">
+                                ${buildCoaOptions(data.coa_id || '')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mp-group">
+                        <label class="mp-label">Keterangan</label>
+                        <input type="text" name="details[${idx}][description]" class="mp-input row-desc"
+                            placeholder="Keterangan baris" value="${escapeAttr(data.description || '')}">
+                    </div>
+
+                    <div class="mp-grid-2" style="margin-bottom:0;">
+                        <div class="mp-group" style="margin-bottom:0;">
+                            <label class="mp-label">Debit (Rp)</label>
+                            <input type="text" name="details[${idx}][debit]" class="mp-input row-debit"
+                                style="text-align:right;" inputmode="numeric" pattern="[0-9.]*"
+                                value="${escapeAttr(formatDot(data.debit ?? 0))}">
+                        </div>
+                        <div class="mp-group" style="margin-bottom:0;">
+                            <label class="mp-label">Credit (Rp)</label>
+                            <input type="text" name="details[${idx}][credit]" class="mp-input row-credit"
+                                style="text-align:right;" inputmode="numeric" pattern="[0-9.]*"
+                                value="${escapeAttr(formatDot(data.credit ?? 0))}">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            $container.append(cardHtml);
+            recalcTotals();
+        }
+
+        function reindexCards() {
+            $container.find('.mp-detail-card').each(function (i) {
+                $(this).find('.row-index').text(i + 1);
+                $(this).find('.row-coa').attr('name', `details[${i}][coa_id]`);
+                $(this).find('.row-desc').attr('name', `details[${i}][description]`);
+                $(this).find('.row-debit').attr('name', `details[${i}][debit]`);
+                $(this).find('.row-credit').attr('name', `details[${i}][credit]`);
+            });
+        }
+
+        function recalcTotals() {
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            $container.find('.mp-detail-card').each(function () {
+                totalDebit += toInt($(this).find('.row-debit').val());
+                totalCredit += toInt($(this).find('.row-credit').val());
+            });
+
+            $('#totaldebit').val(formatDot(totalDebit));
+            $('#totalcredit').val(formatDot(totalCredit));
+
+            const diff = Math.abs(totalDebit - totalCredit);
+            const $ind = $('#balance-indicator');
+            if (totalDebit === 0 && totalCredit === 0) {
+                $ind.attr('style', 'background:#f1f5f9; color:#64748b;').text('Selisih: Rp0');
+            } else if (diff === 0) {
+                $ind.attr('style', 'background:#d1fae5; color:#065f46;').text('Balanced');
+            } else {
+                $ind.attr('style', 'background:#fee2e2; color:#dc2626;').text('Selisih: Rp' + formatDot(diff));
+            }
+        }
+
+        $('#btn-add-row').on('click', function () {
+            addDetailCard({ debit: 0, credit: 0 });
+        });
+
+        $container.on('input', '.row-debit, .row-credit', function () {
+            $(this).removeClass('is-invalid-field');
+            $(this).val(formatDot($(this).val()));
+            recalcTotals();
+        });
+
+        $container.on('click', '.btn-remove-row', function () {
+            if ($container.find('.mp-detail-card').length <= 2) {
+                notifyForm('Minimal harus ada 2 baris jurnal (Debit & Credit).', 'Baris Minimal');
+                return;
+            }
+            $(this).closest('.mp-detail-card').remove();
+            reindexCards();
+            recalcTotals();
+        });
+
+        $('#date').on('change input', function () {
+            $(this).removeClass('is-invalid-field');
+        });
+
+        $('#form-account-mutation').on('submit', function (e) {
+            $('#date').removeClass('is-invalid-field');
+            $container.find('.row-coa-display, .row-debit, .row-credit').removeClass('is-invalid-field');
+            recalcTotals();
+
+            const dateVal = String($('#date').val() || '').trim();
+            if (!dateVal) {
+                e.preventDefault();
+                $('#date').addClass('is-invalid-field').focus();
+                notifyForm('Tanggal mutasi wajib diisi.', 'Tanggal Kosong');
+                return;
             }
 
-            if (debitVal > 0 && creditVal > 0) {
-                hasBothDebitCreditRow = true;
-                $debitInput.addClass('is-invalid-field');
-                $creditInput.addClass('is-invalid-field');
-                if (!firstInvalidEl) firstInvalidEl = $debitInput[0];
+            const $cards = $container.find('.mp-detail-card');
+            if ($cards.length < 2) {
+                e.preventDefault();
+                notifyForm('Minimal harus ada 2 baris rincian jurnal.', 'Rincian Kurang');
+                return;
+            }
+
+            let hasEmptyCoa = false;
+            let hasZeroAmount = false;
+            let hasBothDebitCredit = false;
+            let firstInvalid = null;
+
+            $cards.each(function () {
+                const $c = $(this);
+                const coaId = String($c.find('.row-coa').val() || '').trim();
+                const $disp = $c.find('.row-coa-display');
+                const $deb = $c.find('.row-debit');
+                const $cred = $c.find('.row-credit');
+                const dVal = toInt($deb.val());
+                const cVal = toInt($cred.val());
+
+                if (!coaId) {
+                    hasEmptyCoa = true;
+                    $disp.addClass('is-invalid-field');
+                    if (!firstInvalid) firstInvalid = $disp[0];
+                }
+
+                if (dVal <= 0 && cVal <= 0) {
+                    hasZeroAmount = true;
+                    $deb.addClass('is-invalid-field');
+                    $cred.addClass('is-invalid-field');
+                    if (!firstInvalid) firstInvalid = $deb[0];
+                }
+
+                if (dVal > 0 && cVal > 0) {
+                    hasBothDebitCredit = true;
+                    $deb.addClass('is-invalid-field');
+                    $cred.addClass('is-invalid-field');
+                    if (!firstInvalid) firstInvalid = $deb[0];
+                }
+            });
+
+            if (hasEmptyCoa) {
+                e.preventDefault();
+                if (firstInvalid) firstInvalid.focus();
+                notifyForm('Akun COA wajib dipilih pada setiap baris jurnal.', 'Akun COA Belum Dipilih');
+                return;
+            }
+
+            if (hasBothDebitCredit) {
+                e.preventDefault();
+                if (firstInvalid) firstInvalid.focus();
+                notifyForm('Pada satu baris, isi salah satu saja antara Debit atau Credit.', 'Input Ganda');
+                return;
+            }
+
+            if (hasZeroAmount) {
+                e.preventDefault();
+                if (firstInvalid) firstInvalid.focus();
+                notifyForm('Nominal Debit atau Credit wajib lebih dari Rp0.', 'Nominal Kosong');
+                return;
+            }
+
+            const status = $('#status').val();
+            const totalDebit = toInt($('#totaldebit').val());
+            const totalCredit = toInt($('#totalcredit').val());
+
+            if (status === 'posted' && (totalDebit <= 0 || totalDebit !== totalCredit)) {
+                e.preventDefault();
+                notifyForm('Untuk status Posted, Total Debit dan Credit harus lebih dari Rp0 dan seimbang.', 'Belum Balance');
+                return;
+            }
+
+            $container.find('.row-debit, .row-credit').each(function () {
+                $(this).val(String(toInt($(this).val())));
+            });
+        });
+
+        $('#logoutForm').on('submit', async function (e) {
+            e.preventDefault();
+            const form = this;
+            if (typeof Swal !== 'undefined') {
+                const res = await Swal.fire({
+                    title: 'Logout?',
+                    text: 'Yakin ingin keluar dari aplikasi?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Logout',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#d97706',
+                    cancelButtonColor: '#94a3b8'
+                });
+                if (res.isConfirmed) {
+                    form.submit();
+                }
+                return;
+            }
+            if (window.confirm('Yakin ingin keluar dari aplikasi?')) {
+                form.submit();
             }
         });
 
-        if (hasEmptyCoa) {
-            e.preventDefault();
-            if (firstInvalidEl) firstInvalidEl.focus();
-            notifyValidation('Akun Detail COA wajib dipilih dari daftar pada setiap baris jurnal.', 'Akun COA Belum Dipilih');
-            return;
+        if (Array.isArray(INITIAL_ROWS) && INITIAL_ROWS.length > 0) {
+            INITIAL_ROWS.forEach(function (r) {
+                addDetailCard(r);
+            });
+        } else {
+            addDetailCard({ debit: 0, credit: 0 });
+            addDetailCard({ debit: 0, credit: 0 });
         }
-
-        if (hasBothDebitCreditRow) {
-            e.preventDefault();
-            if (firstInvalidEl) firstInvalidEl.focus();
-            notifyValidation('Pada satu baris jurnal, isi salah satu saja antara Debit atau Credit.', 'Input Debit & Credit Ganda');
-            return;
-        }
-
-        if (hasZeroAmountRow) {
-            e.preventDefault();
-            if (firstInvalidEl) firstInvalidEl.focus();
-            notifyValidation('Nominal Debit atau Credit pada setiap baris wajib diisi (lebih dari Rp0).', 'Nominal Masih Kosong');
-            return;
-        }
-
-        const status = $('#status').val();
-        const totalDebit = toMoney($('#totaldebit').val());
-        const totalCredit = toMoney($('#totalcredit').val());
-
-        if (status === 'posted' && (totalDebit <= 0 || totalDebit !== totalCredit)) {
-            e.preventDefault();
-            notifyValidation(
-                'Untuk status Posted, Total Debit dan Total Credit harus lebih dari Rp0 serta seimbang (selisih Rp0).',
-                'Jurnal Belum Balance'
-            );
-        }
-    });
-
-    if (Array.isArray(INITIAL_ROWS) && INITIAL_ROWS.length > 0) {
-        INITIAL_ROWS.forEach(function (r) { addRow(r); });
-    } else {
-        addRow({ debit: 0, credit: 0 });
-        addRow({ debit: 0, credit: 0 });
-    }
-})(jQuery);
-</script>
-@endsection
+    })(jQuery);
+    </script>
+</body>
+</html>

@@ -1,718 +1,1045 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ isset($title) ? $title : 'Dashboard' }} — MoneyPool</title>
 
-@section('link')
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
-@endsection
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
-@section('content')
     <style>
-        .clickable-stat {
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        * {
+            box-sizing: border-box;
         }
-        .clickable-stat:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
-        }
-        .clickable-stat:focus {
-            outline: 2px solid #0284c7;
-            outline-offset: 2px;
-        }
-        .modal .dataTables_wrapper .dataTables_filter input,
-        .modal .dataTables_wrapper .dataTables_length select {
-            border-radius: 10px;
-            border: 1px solid #cbd5e1;
-            padding: 2px 8px;
-            font-size: 0.78rem;
-        }
-        .modal .pagination .page-link {
-            border-radius: 8px;
-            margin: 0 2px;
-            font-size: 0.78rem;
-        }
-        .modal .pagination .page-item.active .page-link {
-            background-color: #fde68a;
-            border-color: #f59e0b;
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #f5f5f4;
             color: #1e293b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .mp-page {
+            min-height: 100vh;
+            padding-bottom: 88px;
+        }
+
+        .mp-hero {
+            background: linear-gradient(115deg, #fffbeb 0%, #fef3c7 52%, #fde68a 100%);
+            border-bottom: 1px solid #e7e5e4;
+            padding: 20px 18px 22px;
+        }
+
+        .mp-hero-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .mp-logo-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #fcd34d;
+            color: #b45309;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(180, 83, 9, 0.12);
+        }
+
+        .mp-greeting {
+            margin: 10px 0 0;
+            font-size: 16px;
+            line-height: 1.4;
+            color: #1e293b;
+            font-weight: 400;
+        }
+
+        .mp-greeting strong {
             font-weight: 700;
+            color: #0f172a;
+        }
+
+        .mp-online-badge {
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-top: 22px;
+            white-space: nowrap;
+        }
+
+        .mp-main {
+            max-width: 1120px;
+            margin: 16px auto 0;
+            padding: 0 14px;
+        }
+
+        /* Tombol Metrik: Kas, Pool, Total Aset, Pengeluaran */
+        .mp-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        @media (min-width: 768px) {
+            .mp-kpi-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .mp-kpi-btn {
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 16px;
+            padding: 13px 14px;
+            text-align: left;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+            transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            width: 100%;
+        }
+
+        .mp-kpi-btn:active {
+            transform: scale(0.96);
+        }
+
+        .mp-kpi-btn:hover {
+            border-color: #d97706;
+            box-shadow: 0 5px 14px rgba(217, 119, 6, 0.12);
+        }
+
+        .mp-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .mp-kpi-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .mp-kpi-pill {
+            width: 28px;
+            height: 28px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #b45309;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .mp-kpi-pill.is-sage {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .mp-kpi-pill.is-warn {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .mp-kpi-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .mp-kpi-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: #92400e;
+            margin-top: 3px;
+        }
+
+        /* Grid Tombol Ala Design Sebelumnya */
+        .mp-tiles-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .mp-tile-btn {
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 12px;
+            padding: 12px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #31373d;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+            transition: transform 0.12s ease, border-color 0.15s ease;
+            cursor: pointer;
+        }
+
+        .mp-tile-btn:active {
+            transform: scale(0.94);
+        }
+
+        .mp-tile-btn:hover {
+            border-color: #fbbf24;
+            color: #1e293b;
+        }
+
+        .mp-tile-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%);
+            color: #b45309;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-bottom: 7px;
+        }
+
+        .mp-tile-icon.is-sage {
+            background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
+            color: #065f46;
+        }
+
+        .mp-tile-icon.is-warm {
+            background: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%);
+            color: #c2410c;
+        }
+
+        .mp-tile-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #31373d;
+            text-align: center;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .mp-card {
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .mp-card-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .mp-card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .mp-filter-form {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .mp-control {
+            border: 1px solid #d97706;
+            border-radius: 10px;
+            padding: 6px 8px;
+            font-size: 16px;
+            line-height: 1.25;
+            color: #1e293b;
+            background: #ffffff;
+            outline: none;
+        }
+
+        @media (min-width: 768px) {
+            .mp-control {
+                font-size: 13px;
+                padding: 5px 9px;
+            }
+        }
+
+        .mp-btn-outline-amber {
+            border: 1px solid #d97706;
+            background: #fffbeb;
+            color: #92400e;
+            border-radius: 12px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mp-btn-outline-amber:active {
+            transform: scale(0.95);
+        }
+
+        .mp-section-sub {
+            margin: 14px 0 8px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mp-activity-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 4px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .mp-activity-item:last-child {
+            border-bottom: 0;
+        }
+
+        .mp-activity-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .mp-activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+            color: #b45309;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .mp-activity-code {
+            font-size: 13px;
+            font-weight: 700;
+            color: #92400e;
+            margin: 0;
+        }
+
+        .mp-activity-desc {
+            font-size: 12px;
+            color: #64748b;
+            margin: 2px 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mp-activity-amount {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+
+        /* Modal / Bottom-Sheet Detail Pengeluaran (DESC) */
+        .mp-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            z-index: 1080;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0;
+        }
+
+        @media (min-width: 640px) {
+            .mp-modal-backdrop {
+                align-items: center;
+                padding: 16px;
+            }
+        }
+
+        .mp-modal-backdrop.is-open {
+            display: flex;
+        }
+
+        .mp-modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 580px;
+            max-height: 85vh;
+            border-radius: 24px 24px 0 0;
+            padding: 16px 18px 22px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.2);
+        }
+
+        @media (min-width: 640px) {
+            .mp-modal-box {
+                border-radius: 22px;
+                max-height: 82vh;
+            }
+        }
+
+        .mp-modal-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 999px;
+            background: #d6d3d1;
+            margin: 0 auto 10px;
+        }
+
+        .mp-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .mp-modal-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        .mp-close-btn {
+            border: 1px solid #e7e5e4;
+            background: #fafaf9;
+            color: #334155;
+            border-radius: 10px;
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .mp-sort-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+
+        .mp-sort-chip {
+            border: 1px solid #e7e5e4;
+            background: #fafaf9;
+            color: #475569;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mp-sort-chip.is-active {
+            background: #fef3c7;
+            border-color: #d97706;
+            color: #92400e;
+        }
+
+        .mp-modal-search {
+            width: 100%;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-size: 16px;
+            color: #1e293b;
+            outline: none;
+            margin-bottom: 10px;
+        }
+
+        .mp-modal-search:focus {
+            border-color: #d97706;
+        }
+
+        .mp-modal-list {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .mp-exp-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 4px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .mp-exp-row:last-child {
+            border-bottom: 0;
+        }
+
+        /* Bottom Bar: Home, PIN, Logout */
+        .mp-bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1050;
+            background: #ffffff;
+            border-top: 1px solid #e7e5e4;
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+            padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .mp-bottom-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        .mp-nav-link {
+            background: transparent;
+            border: 0;
+            padding: 4px 16px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .mp-nav-link.is-active,
+        .mp-nav-link:hover {
+            color: #b45309;
+        }
+
+        .mp-nav-link i {
+            font-size: 18px;
         }
     </style>
-
+</head>
+<body>
     @php
-        $months = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
-        $periodLabel = ($months[$selectedMonth] ?? '') . ' ' . $selectedYear;
-        $prevPeriodLabel = ($months[$prevMonth] ?? '') . ' ' . $prevYear;
+        $groupBadgeText = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
+        $curMonth = isset($selectedMonth) ? (int) $selectedMonth : (int) date('n');
+        $curYear = isset($selectedYear) ? (int) $selectedYear : (int) date('Y');
 
-        $assetList = $assetAccounts ?? array_merge($cashAccounts ?? [], $poolAccounts ?? []);
-        $chartItems = $chartExpenseBreakdown ?? [];
+        $kasVal = (int) (isset($totalCashBalance) ? $totalCashBalance : 0);
+        $poolVal = (int) (isset($totalPoolBalance) ? $totalPoolBalance : 0);
+        $asetVal = (int) (isset($totalAssetBalance) ? $totalAssetBalance : ($kasVal + $poolVal));
+        $pengeluaranVal = (int) (isset($totalExpense) ? $totalExpense : 0);
 
-        $balanceModalPayload = [
-            'assets' => [
-                'title' => 'Saldo Akhir — Total Aset',
-                'subtitle' => 'Saldo akhir per COA Kas (1.01.xx) & Pools (1.02.xx) s.d. ' . $periodLabel,
-                'total' => (int) ($totalAssetBalance ?? 0),
-                'items' => $assetList,
-            ],
-            'cash' => [
-                'title' => 'Saldo Akhir — Total Kas',
-                'subtitle' => 'Saldo akhir per COA Kas (1.01.xx) s.d. ' . $periodLabel,
-                'total' => (int) ($totalCashBalance ?? 0),
-                'items' => $cashAccounts ?? [],
-            ],
-            'pools' => [
-                'title' => 'Saldo Akhir — Total Pool',
-                'subtitle' => 'Saldo akhir per COA Pools (1.02.xx) s.d. ' . $periodLabel,
-                'total' => (int) ($totalPoolBalance ?? 0),
-                'items' => $poolAccounts ?? [],
-            ],
-        ];
+        $safeCashAccounts = (isset($cashAccounts) && is_array($cashAccounts)) ? $cashAccounts : [];
+        $safePoolAccounts = (isset($poolAccounts) && is_array($poolAccounts)) ? $poolAccounts : [];
+        $safeAssetAccounts = (isset($assetAccounts) && is_array($assetAccounts)) ? $assetAccounts : [];
 
-        $expenseHistoryItems = $expenseBreakdown ?? [];
+        $safeChartBreakdown = (isset($chartExpenseBreakdown) && is_array($chartExpenseBreakdown)) ? $chartExpenseBreakdown : [];
+        if (count($safeChartBreakdown) > 0) {
+            $donutSeries = array_map(function ($row) {
+                return max(0, (int) (isset($row['amount']) ? $row['amount'] : 0));
+            }, $safeChartBreakdown);
+            $donutLabels = array_map(function ($row) {
+                return (string) (isset($row['label']) ? $row['label'] : 'Pengeluaran');
+            }, $safeChartBreakdown);
+        } else {
+            $donutSeries = [max(0, $kasVal), max(0, $poolVal), max(0, $pengeluaranVal)];
+            $donutLabels = ['Kas', 'Pool', 'Pengeluaran'];
+        }
+
+        $safeExpenseRows = (isset($expenseBreakdown) && is_array($expenseBreakdown)) ? $expenseBreakdown : [];
     @endphp
 
-    {{-- Banner Status Grup User Login --}}
-    @if (!empty($activeGroup))
-        <div class="soft-card mb-3">
-            <div class="soft-card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between small">
+    <div class="mp-page">
+        {{-- Top Banner tanpa sidebar, tanpa topbar, tanpa panel kanan --}}
+        <header class="mp-hero">
+            <div class="mp-hero-inner">
                 <div>
-                    <i class="fa fa-home text-primary mr-1"></i>
-                    Grup aktif Anda: <strong>{{ $activeGroup->group_name }}</strong>
-                    <span class="badge badge-pill ml-1" style="background:#e0f2fe;color:#0284c7;">
-                        {{ $activeGroup->role ?? 'member' }}
-                    </span>
-                </div>
-                @if (!empty($userGroupRows) && count($userGroupRows) > 1)
-                    <div class="text-muted">
-                        Semua grup:
-                        @foreach ($userGroupRows as $ug)
-                            <span class="badge badge-light border">{{ $ug->group_name }}</span>
-                        @endforeach
+                    <div class="mp-logo-box">
+                        <i class="fa fa-pie-chart"></i>
                     </div>
-                @endif
+                    <h1 class="mp-greeting">
+                        <strong>Hello Director</strong><br>
+                        Analyze data. Improve<br>
+                        productivity
+                    </h1>
+                </div>
+
+                <span class="mp-online-badge">{{ $groupBadgeText }}</span>
             </div>
-        </div>
-    @else
-        <div class="alert alert-warning small mb-3" style="border-radius: 14px;">
-            <i class="fa fa-info-circle mr-1"></i>
-            Akun <strong>{{ $user->name ?? 'Anda' }}</strong> belum terdaftar di grup mana pun. Hubungi admin atau masuk ke grup terlebih dahulu untuk melihat data keuangan grup.
-        </div>
-    @endif
+        </header>
 
-    {{-- Filter Bulan & Tahun --}}
-    <div class="soft-card mb-3">
-        <div class="soft-card-body py-3">
-            <form method="GET" action="{{ route('dashboard') }}" class="row align-items-end">
-                <div class="col-md-4 mb-2 mb-md-0">
-                    <label for="dash-month" class="small font-weight-bold mb-1">Bulan</label>
-                    <select name="month" id="dash-month" class="form-control form-control-sm" style="border-radius: 12px;">
-                        @foreach ($months as $mNum => $mName)
-                            <option value="{{ $mNum }}" {{ (int) $selectedMonth === $mNum ? 'selected' : '' }}>
-                                {{ $mName }}
-                            </option>
-                        @endforeach
-                    </select>
+        <main class="mp-main">
+            {{-- Tombol Metrik: Kas, Pool, Total Aset, Pengeluaran --}}
+            <div class="mp-kpi-grid">
+                <button type="button" class="mp-kpi-btn" id="btnMetricKas">
+                    <div class="mp-kpi-top">
+                        <span class="mp-kpi-label">Kas</span>
+                        <span class="mp-kpi-pill is-sage"><i class="fa fa-money"></i></span>
+                    </div>
+                    <div class="mp-kpi-value">Rp{{ number_format($kasVal, 0, ',', '.') }}</div>
+                    <div class="mp-kpi-sub">Tap lihat akun kas</div>
+                </button>
+
+                <button type="button" class="mp-kpi-btn" id="btnMetricPool">
+                    <div class="mp-kpi-top">
+                        <span class="mp-kpi-label">Pool</span>
+                        <span class="mp-kpi-pill"><i class="fa fa-database"></i></span>
+                    </div>
+                    <div class="mp-kpi-value">Rp{{ number_format($poolVal, 0, ',', '.') }}</div>
+                    <div class="mp-kpi-sub">Tap lihat akun pool</div>
+                </button>
+
+                <button type="button" class="mp-kpi-btn" id="btnMetricAset">
+                    <div class="mp-kpi-top">
+                        <span class="mp-kpi-label">Total Aset</span>
+                        <span class="mp-kpi-pill is-sage"><i class="fa fa-university"></i></span>
+                    </div>
+                    <div class="mp-kpi-value">Rp{{ number_format($asetVal, 0, ',', '.') }}</div>
+                    <div class="mp-kpi-sub">Kas + Pool</div>
+                </button>
+
+                <button type="button" class="mp-kpi-btn" id="btnOpenExpenseModal">
+                    <div class="mp-kpi-top">
+                        <span class="mp-kpi-label">Pengeluaran</span>
+                        <span class="mp-kpi-pill is-warn"><i class="fa fa-arrow-up"></i></span>
+                    </div>
+                    <div class="mp-kpi-value">Rp{{ number_format($pengeluaranVal, 0, ',', '.') }}</div>
+                    <div class="mp-kpi-sub">Tap detail (DESC)</div>
+                </button>
+            </div>
+
+            {{-- Grid Tombol Ala Design Sebelumnya --}}
+            <div class="mp-tiles-grid">
+                <a href="{{ route('account-mutation.quick') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon"><i class="fa fa-bolt"></i></div>
+                    <span class="mp-tile-label">Quick Entry</span>
+                </a>
+
+                <a href="{{ route('account-mutation.index') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon is-sage"><i class="fa fa-exchange"></i></div>
+                    <span class="mp-tile-label">Mutasi</span>
+                </a>
+
+                <button type="button" class="mp-tile-btn" id="btnTileExpense">
+                    <div class="mp-tile-icon is-warn"><i class="fa fa-list-alt"></i></div>
+                    <span class="mp-tile-label">Pengeluaran</span>
+                </button>
+
+                <a href="{{ route('general-ledger.index') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon is-sage"><i class="fa fa-book"></i></div>
+                    <span class="mp-tile-label">Ledger</span>
+                </a>
+
+                <a href="{{ route('coa.index') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon"><i class="fa fa-sitemap"></i></div>
+                    <span class="mp-tile-label">COA</span>
+                </a>
+
+                <a href="{{ route('account-mutation.create') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon"><i class="fa fa-plus-circle"></i></div>
+                    <span class="mp-tile-label">Jurnal Baru</span>
+                </a>
+
+                <a href="{{ route('general-ledger.print') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon is-sage"><i class="fa fa-print"></i></div>
+                    <span class="mp-tile-label">Cetak GL</span>
+                </a>
+
+                <a href="{{ route('profile.edit') }}" class="mp-tile-btn">
+                    <div class="mp-tile-icon is-warm"><i class="fa fa-user"></i></div>
+                    <span class="mp-tile-label">Profil</span>
+                </a>
+            </div>
+
+            {{-- Kartu Doughnut & Daftar Pengeluaran Terbaru (DESC) --}}
+            <section class="mp-card">
+                <div class="mp-card-head">
+                    <h2 class="mp-card-title">Diagram Doughnut</h2>
+                    <form method="GET" action="{{ route('dashboard') }}" class="mp-filter-form" id="periodFilterForm">
+                        <select name="month" class="mp-control" onchange="this.form.submit()">
+                            @for ($m = 1; $m <= 12; $m++)
+                                <option value="{{ $m }}" {{ $curMonth === $m ? 'selected' : '' }}>
+                                    {{ \Carbon\Carbon::create()->month($m)->translatedFormat('M') }}
+                                </option>
+                            @endfor
+                        </select>
+                        <select name="year" class="mp-control" onchange="this.form.submit()">
+                            @for ($y = date('Y') - 2; $y <= date('Y') + 1; $y++)
+                                <option value="{{ $y }}" {{ $curYear === $y ? 'selected' : '' }}>
+                                    {{ $y }}
+                                </option>
+                            @endfor
+                        </select>
+                        <button type="button" class="mp-btn-outline-amber" id="btnDetailPengeluaranInline">
+                            <i class="fa fa-eye"></i>
+                            <span>Detail DESC</span>
+                        </button>
+                    </form>
                 </div>
 
-                <div class="col-md-3 mb-2 mb-md-0">
-                    <label for="dash-year" class="small font-weight-bold mb-1">Tahun</label>
-                    <input type="number" name="year" id="dash-year" class="form-control form-control-sm"
-                        style="border-radius: 12px;" min="2000" max="2100" value="{{ $selectedYear }}">
-                </div>
+                <div id="doughnutChart" style="min-height: 270px;"></div>
 
-                <div class="col-md-5 d-flex">
-                    <button type="submit" class="btn btn-sm btn-soft-blue mr-2">
-                        <i class="fa fa-calendar mr-1"></i>Tampilkan Periode
+                <div class="mp-section-sub">
+                    <span>Latest Expense Activity</span>
+                    <button type="button" id="btnSeeAllExpense" style="border:0; background:none; padding:0; font-size:12px; color:#b45309; font-weight:700; cursor:pointer;">
+                        Lihat Semua ({{ count($safeExpenseRows) }})
                     </button>
-                    <a href="{{ route('dashboard') }}" class="btn btn-sm btn-light border mr-2" style="border-radius: 12px;">
-                        Bulan Ini
-                    </a>
-                    <a href="{{ route('account-mutation.create') }}" class="btn btn-sm btn-soft-yellow ml-auto">
-                        <i class="fa fa-plus mr-1"></i>Input Mutasi
-                    </a>
                 </div>
+
+                <div id="latestExpenseActivity">
+                    @forelse (array_slice($safeExpenseRows, 0, 5) as $exp)
+                        @php
+                            $expAmt = (int) (isset($exp['amount']) ? $exp['amount'] : 0);
+                            $expDesc = !empty($exp['detail_note']) ? $exp['detail_note'] : (!empty($exp['master_note']) ? $exp['master_note'] : (isset($exp['label']) ? $exp['label'] : 'Pengeluaran'));
+                        @endphp
+                        <div class="mp-activity-item">
+                            <div class="mp-activity-left">
+                                <span class="mp-activity-icon"><i class="fa fa-arrow-up"></i></span>
+                                <div style="min-width:0;">
+                                    <p class="mp-activity-code">{{ isset($exp['label']) ? $exp['label'] : 'Pengeluaran' }}</p>
+                                    <p class="mp-activity-desc">{{ $expDesc }} {{ !empty($exp['date']) ? ('• ' . $exp['date']) : '' }}</p>
+                                </div>
+                            </div>
+                            <span class="mp-activity-amount">Rp{{ number_format($expAmt, 0, ',', '.') }}</span>
+                        </div>
+                    @empty
+                        <div class="mp-activity-item">
+                            <div class="mp-activity-left">
+                                <span class="mp-activity-icon"><i class="fa fa-exchange"></i></span>
+                                <div>
+                                    <p class="mp-activity-code">Belum ada pengeluaran pada periode ini</p>
+                                    <p class="mp-activity-desc">Tap Quick Entry untuk mencatat transaksi baru</p>
+                                </div>
+                            </div>
+                            <span class="mp-activity-amount">Rp0</span>
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+        </main>
+    </div>
+
+    {{-- Popup Detail Pengeluaran (DESC) --}}
+    <div id="expenseDetailModal" class="mp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+        <div class="mp-modal-box">
+            <div class="mp-modal-handle"></div>
+            <div class="mp-modal-head">
+                <div>
+                    <h3 class="mp-modal-title" id="expenseModalTitle">Detail Pengeluaran</h3>
+                    <small style="color:#64748b;" id="expenseModalSummary">Total: Rp{{ number_format($pengeluaranVal, 0, ',', '.') }}</small>
+                </div>
+                <button type="button" class="mp-close-btn" id="btnCloseExpenseModal" aria-label="Tutup">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+
+            <div class="mp-sort-bar">
+                <span style="font-size:12px; font-weight:700; color:#64748b;">Urutan:</span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="mp-sort-chip is-active" data-sort="amount_desc">Nominal DESC</button>
+                    <button type="button" class="mp-sort-chip" data-sort="date_desc">Tanggal DESC</button>
+                </div>
+            </div>
+
+            <input type="text" id="expenseSearchInput" class="mp-modal-search" placeholder="Cari catatan, detail, akun, atau tanggal..." autocomplete="off">
+
+            <div id="expenseDetailList" class="mp-modal-list"></div>
+        </div>
+    </div>
+
+    {{-- Bottom Navigation: Home, PIN, Logout --}}
+    <nav class="mp-bottom-nav" aria-label="Bottom Navigation">
+        <div class="mp-bottom-inner">
+            <a href="{{ route('dashboard') }}" class="mp-nav-link is-active">
+                <i class="fa fa-home"></i>
+                <span>Home</span>
+            </a>
+
+            <a href="{{ route('account-mutation.quick') }}" class="mp-nav-link">
+                <i class="fa fa-bolt"></i>
+                <span>Quick Entry</span>
+            </a>
+
+            <form id="logoutForm" method="POST" action="{{ route('logout') }}" style="margin:0;">
+                @csrf
+                <button type="submit" class="mp-nav-link">
+                    <i class="fa fa-sign-out"></i>
+                    <span>Logout</span>
+                </button>
             </form>
         </div>
-    </div>
+    </nav>
 
-    {{-- Baris 1: Saldo Akhir Aset, Kas, & Pool (Klik -> Modal Saldo Akhir per COA) --}}
-    <div class="row mb-2">
-        <div class="col-md-4 mb-3">
-            <div role="button"
-                 tabindex="0"
-                 class="stat-tile stat-tile-blue clickable-stat h-100"
-                 data-balance-modal-key="assets"
-                 title="Klik untuk melihat saldo akhir per COA Total Aset">
-                <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
-                    <span><i class="fa fa-university mr-1"></i>Total Aset (Saldo Akhir)</span>
-                    <span class="small"><i class="fa fa-search-plus"></i> Saldo Akhir</span>
-                </div>
-                <div class="h5 font-weight-bold mb-1">Rp{{ number_format($totalAssetBalance, 0, ',', '.') }}</div>
-                <div class="small text-muted">Saldo akhir Kas + Pools s.d. {{ $periodLabel }}</div>
-            </div>
-        </div>
+    <script>
+    (function ($) {
+        const DONUT_SERIES = {!! json_encode($donutSeries) !!};
+        const DONUT_LABELS = {!! json_encode($donutLabels) !!};
+        const EXPENSE_ROWS = {!! json_encode($safeExpenseRows) !!};
+        const CASH_ACCOUNTS = {!! json_encode($safeCashAccounts) !!};
+        const POOL_ACCOUNTS = {!! json_encode($safePoolAccounts) !!};
+        const ASSET_ACCOUNTS = {!! json_encode($safeAssetAccounts) !!};
 
-        <div class="col-md-4 mb-3">
-            <div role="button"
-                 tabindex="0"
-                 class="stat-tile stat-tile-mint clickable-stat h-100"
-                 data-balance-modal-key="cash"
-                 title="Klik untuk melihat saldo akhir per COA Total Kas">
-                <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
-                    <span><i class="fa fa-credit-card mr-1"></i>Total Kas (Saldo Akhir)</span>
-                    <span class="small"><i class="fa fa-search-plus"></i> Saldo Akhir</span>
-                </div>
-                <div class="h5 font-weight-bold mb-1">Rp{{ number_format($totalCashBalance, 0, ',', '.') }}</div>
-                <div class="small text-muted">Saldo akhir COA Kas (1.01.xx) s.d. {{ $periodLabel }}</div>
-            </div>
-        </div>
+        const KAS_TOTAL = {{ $kasVal }};
+        const POOL_TOTAL = {{ $poolVal }};
+        const ASET_TOTAL = {{ $asetVal }};
 
-        <div class="col-md-4 mb-3">
-            <div role="button"
-                 tabindex="0"
-                 class="stat-tile stat-tile-yellow clickable-stat h-100"
-                 data-balance-modal-key="pools"
-                 title="Klik untuk melihat saldo akhir per COA Total Pool">
-                <div class="d-flex align-items-center justify-content-between small font-weight-semibold mb-1">
-                    <span><i class="fa fa-database mr-1"></i>Total Saldo Pools (Saldo Akhir)</span>
-                    <span class="small"><i class="fa fa-search-plus"></i> Saldo Akhir</span>
-                </div>
-                <div class="h5 font-weight-bold mb-1">Rp{{ number_format($totalPoolBalance, 0, ',', '.') }}</div>
-                <div class="small text-muted">Saldo akhir COA Pools (1.02.xx) s.d. {{ $periodLabel }}</div>
-            </div>
-        </div>
-    </div>
+        let activeSort = 'amount_desc';
 
-    {{-- Baris 2: Ringkasan Bulanan (Pengeluaran -> Klik Buka Modal History DataTables) --}}
-    <div class="row mb-3">
-        <div class="col-md-3 mb-3">
-            <div class="soft-card h-100">
-                <div class="soft-card-body py-3">
-                    <div class="small text-muted mb-1"><i class="fa fa-arrow-down text-info mr-1"></i>Pemasukan ({{ $periodLabel }})</div>
-                    <div class="h6 font-weight-bold mb-1">Rp{{ number_format($totalIncome, 0, ',', '.') }}</div>
-                    <div class="small text-muted">Acuan gaji: Rp9.500.000</div>
-                </div>
-            </div>
-        </div>
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
 
-        <div class="col-md-3 mb-3">
-            <div role="button"
-                 tabindex="0"
-                 id="openExpenseHistoryCard"
-                 class="soft-card clickable-stat h-100"
-                 title="Klik untuk melihat history pengeluaran {{ $periodLabel }}">
-                <div class="soft-card-body py-3">
-                    <div class="d-flex align-items-center justify-content-between small text-muted mb-1">
-                        <span><i class="fa fa-arrow-up text-warning mr-1"></i>Pengeluaran ({{ $periodLabel }})</span>
-                        <span class="text-primary"><i class="fa fa-history"></i> History</span>
-                    </div>
-                    <div class="h6 font-weight-bold mb-1">Rp{{ number_format($totalExpense, 0, ',', '.') }}</div>
-                    <div class="small text-muted">
-                        Bulan lalu ({{ $prevPeriodLabel }}): <strong>Rp{{ number_format($prevMonthExpense, 0, ',', '.') }}</strong>
-                    </div>
-                </div>
-            </div>
-        </div>
+        function formatRp(num) {
+            const n = Number(num) || 0;
+            return 'Rp' + n.toLocaleString('id-ID');
+        }
 
-        <div class="col-md-3 mb-3">
-            <div class="soft-card h-100">
-                <div class="soft-card-body py-3">
-                    <div class="small text-muted mb-1"><i class="fa fa-exchange mr-1"></i>Selisih vs Bulan Lalu</div>
-                    @if ($expenseDiff > 0)
-                        <div class="h6 font-weight-bold text-danger mb-1">+Rp{{ number_format($expenseDiff, 0, ',', '.') }}</div>
-                        <div class="small text-danger">Pengeluaran naik dari {{ $prevPeriodLabel }}</div>
-                    @elseif ($expenseDiff < 0)
-                        <div class="h6 font-weight-bold text-success mb-1">-Rp{{ number_format(abs($expenseDiff), 0, ',', '.') }}</div>
-                        <div class="small text-success">Pengeluaran lebih hemat dari {{ $prevPeriodLabel }}</div>
-                    @else
-                        <div class="h6 font-weight-bold mb-1">Rp0</div>
-                        <div class="small text-muted">Sama dengan {{ $prevPeriodLabel }}</div>
-                    @endif
-                </div>
-            </div>
-        </div>
+        // Diagram Doughnut (ApexCharts)
+        const donutEl = document.querySelector('#doughnutChart');
+        if (donutEl && typeof ApexCharts !== 'undefined') {
+            const cleanedSeries = (Array.isArray(DONUT_SERIES) ? DONUT_SERIES : []).map(function (v) {
+                return Math.max(0, Number(v) || 0);
+            });
+            const totalSum = cleanedSeries.reduce(function (a, b) { return a + b; }, 0);
 
-        <div class="col-md-3 mb-3">
-            <div class="soft-card h-100">
-                <div class="soft-card-body py-3">
-                    <div class="small text-muted mb-1"><i class="fa fa-shopping-bag text-success mr-1"></i>Total Belanja ({{ $periodLabel }})</div>
-                    <div class="h6 font-weight-bold mb-1">Rp{{ number_format($totalShopping, 0, ',', '.') }}</div>
-                    <div class="small text-muted">Alokasi pool bulan ini: Rp{{ number_format($totalPoolAllocation, 0, ',', '.') }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Baris 3: Diagram Pengeluaran Doughnut & Saldo Akhir Kas/Pools --}}
-    <div class="row">
-        <div class="col-lg-6 mb-3">
-            <div class="soft-card h-100">
-                <div class="soft-card-header d-flex align-items-center justify-content-between">
-                    <span class="font-weight-bold"><i class="fa fa-pie-chart mr-2 text-warning"></i>Diagram Pengeluaran — {{ $periodLabel }}</span>
-                    <span class="badge badge-pill px-3 py-1" style="background:#ffedd5; color:#d97706;">Doughnut</span>
-                </div>
-                <div class="soft-card-body d-flex align-items-center justify-content-center" style="min-height: 290px;">
-                    @if (count($chartItems) > 0)
-                        <div style="width: 100%; max-width: 340px;">
-                            <canvas id="expenseDoughnutChart"></canvas>
-                        </div>
-                    @else
-                        <div class="text-center text-muted small">
-                            <i class="fa fa-info-circle fa-2x mb-2 d-block text-muted"></i>
-                            Belum ada pengeluaran pada periode <strong>{{ $periodLabel }}</strong>.
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-6 mb-3">
-            <div class="soft-card h-100">
-                <div class="soft-card-header d-flex align-items-center justify-content-between">
-                    <span class="font-weight-bold"><i class="fa fa-wallet mr-2 text-info"></i>Saldo Akhir Kas &amp; Pools ({{ $periodLabel }})</span>
-                    <span class="badge badge-pill px-3 py-1" style="background:#e0f2fe; color:#0284c7;">
-                        Selisih Bulanan: Rp{{ number_format($netCashflow, 0, ',', '.') }}
-                    </span>
-                </div>
-                <div class="soft-card-body">
-                    <div class="small font-weight-bold text-muted mb-2">Saldo Akhir Kas (1.01.xx)</div>
-                    <div class="table-responsive mb-3">
-                        <table class="table table-sm table-hover mb-0 small">
-                            <tbody>
-                                @forelse ($cashAccounts as $acc)
-                                    <tr>
-                                        <td>{{ $acc['label'] }}</td>
-                                        <td class="text-right font-weight-bold">Rp{{ number_format($acc['balance'], 0, ',', '.') }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="2" class="text-muted">Belum ada saldo kas.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="small font-weight-bold text-muted mb-2">Saldo Akhir Pools (1.02.xx)</div>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0 small">
-                            <tbody>
-                                @forelse ($poolAccounts as $pool)
-                                    <tr>
-                                        <td>{{ $pool['label'] }}</td>
-                                        <td class="text-right font-weight-bold">Rp{{ number_format($pool['balance'], 0, ',', '.') }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="2" class="text-muted">Belum ada saldo pool.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Baris 4: Card Anggota Grup Dinamis dari Tabel groups --}}
-    <div class="row">
-        <div class="col-12 mb-3">
-            <div class="soft-card">
-                <div class="soft-card-header d-flex align-items-center justify-content-between">
-                    <span class="font-weight-bold">
-                        <i class="fa fa-users mr-2 text-primary"></i>
-                        @if (!empty($activeGroup))
-                            Anggota {{ $activeGroup->group_name }}
-                        @else
-                            Status Grup User
-                        @endif
-                    </span>
-                    <span class="badge badge-pill px-3 py-1" style="background:#e0f2fe; color:#0284c7;">
-                        {{ ($groupMembers ?? collect())->count() }} Anggota
-                    </span>
-                </div>
-                <div class="soft-card-body">
-                    @if (empty($activeGroup))
-                        <div class="small text-muted mb-0">
-                            Anda belum terdaftar di grup mana pun.
-                        </div>
-                    @elseif (!empty($groupMembers) && count($groupMembers) > 0)
-                        <div class="row">
-                            @foreach ($groupMembers as $member)
-                                <div class="col-sm-6 col-md-4 mb-2">
-                                    <div class="d-flex align-items-center justify-content-between p-2 border"
-                                         style="border-radius: 12px; border-color: #f1f5f9 !important; background: #fafaf9;">
-                                        <div>
-                                            <div class="small font-weight-bold">{{ $member->name }}</div>
-                                            <div class="small text-muted">
-                                                {{ '@' . $member->username }}
-                                                @if (!empty($member->group_name))
-                                                    · <span class="text-info">{{ $member->group_name }}</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                        <span class="badge badge-pill px-2 py-1"
-                                              style="{{ ($member->role ?? '') === 'owner' ? 'background:#ffedd5;color:#d97706;' : 'background:#e0f2fe;color:#0284c7;' }}">
-                                            {{ $member->role ?? 'member' }}
-                                        </span>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="small text-muted mb-0">
-                            Belum ada data anggota pada grup <strong>{{ $activeGroup->group_name }}</strong>.
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Modal Saldo Akhir per COA (Total Aset, Total Kas, Total Pool) --}}
-    <div class="modal fade" id="dashboardBalanceModal" tabindex="-1" role="dialog" aria-labelledby="dashboardBalanceModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-            <div class="modal-content border-0 shadow" style="border-radius: 20px;">
-                <div class="modal-header border-bottom" style="border-color: #f1f5f9 !important;">
-                    <div>
-                        <h6 class="modal-title font-weight-bold mb-0" id="dashboardBalanceModalLabel">
-                            <i class="fa fa-list-alt text-primary mr-2"></i><span id="balanceModalTitle">Saldo Akhir per COA</span>
-                        </h6>
-                        <small class="text-muted" id="balanceModalSubtitle">-</small>
-                    </div>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-
-                <div class="modal-body">
-                    <div class="table-responsive">
-                        <table class="table table-hover table-sm mb-0 small">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th>COA</th>
-                                    <th class="text-right">Saldo Akhir</th>
-                                    <th class="text-right">Porsi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="balanceModalBody"></tbody>
-                            <tfoot>
-                                <tr class="font-weight-bold" style="background: #fafaf9;">
-                                    <td>Total</td>
-                                    <td class="text-right" id="balanceModalTotal">Rp0</td>
-                                    <td class="text-right">100%</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="modal-footer border-top" style="border-color: #f1f5f9 !important;">
-                    <a href="{{ route('general-ledger.index') }}" class="btn btn-sm btn-soft-blue">
-                        <i class="fa fa-book mr-1"></i>Buka General Ledger
-                    </a>
-                    <button type="button" class="btn btn-sm btn-soft-yellow" data-dismiss="modal">Tutup</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Modal History Pengeluaran (Per Detail + DataTables Paging + Urut Tanggal DESC) --}}
-    <div class="modal fade" id="expenseHistoryModal" tabindex="-1" role="dialog" aria-labelledby="expenseHistoryModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
-            <div class="modal-content border-0 shadow" style="border-radius: 20px;">
-                <div class="modal-header border-bottom" style="border-color: #f1f5f9 !important;">
-                    <div>
-                        <h6 class="modal-title font-weight-bold mb-0" id="expenseHistoryModalLabel">
-                            <i class="fa fa-history text-warning mr-2"></i>History Pengeluaran ({{ $periodLabel }})
-                        </h6>
-                        <small class="text-muted">Rincian per detail · Urut Tanggal DESC</small>
-                    </div>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-
-                <div class="modal-body">
-                    <div class="table-responsive">
-                        <table id="expenseHistoryDataTable" class="table table-hover table-striped table-sm mb-0 small w-100">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th class="text-nowrap">Tanggal</th>
-                                    <th>COA</th>
-                                    <th>Note</th>
-                                    <th>Description</th>
-                                    <th class="text-right text-nowrap">Nominal</th>
-                                </tr>
-                            </thead>
-                            <tbody id="expenseHistoryBody"></tbody>
-                            <tfoot>
-                                <tr class="font-weight-bold" style="background: #fafaf9;">
-                                    <td colspan="4" class="text-right">Total Pengeluaran</td>
-                                    <td class="text-right" id="expenseHistoryTotal">Rp{{ number_format($totalExpense, 0, ',', '.') }}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="modal-footer border-top" style="border-color: #f1f5f9 !important;">
-                    <a href="{{ route('general-ledger.index') }}" class="btn btn-sm btn-soft-blue">
-                        <i class="fa fa-book mr-1"></i>Buka General Ledger
-                    </a>
-                    <button type="button" class="btn btn-sm btn-soft-yellow" data-dismiss="modal">Tutup</button>
-                </div>
-            </div>
-        </div>
-    </div>
-@endsection
-
-@section('script')
-    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
-
-    @if (count($chartItems) > 0)
-        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-        <script>
-            (function () {
-                const breakdown = @json($chartItems);
-                const ctx = document.getElementById('expenseDoughnutChart');
-                if (!ctx || !Array.isArray(breakdown) || !breakdown.length) return;
-
-                if (window.expenseDoughnutInstance && typeof window.expenseDoughnutInstance.destroy === 'function') {
-                    window.expenseDoughnutInstance.destroy();
-                }
-
-                const palette = [
-                    '#fbbf24', '#38bdf8', '#34d399', '#fb7185',
-                    '#a78bfa', '#f97316', '#2dd4bf', '#94a3b8'
-                ];
-
-                window.expenseDoughnutInstance = new Chart(ctx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: breakdown.map((i) => i.label),
-                        datasets: [{
-                            data: breakdown.map((i) => Number(i.amount || 0)),
-                            backgroundColor: breakdown.map((_, idx) => palette[idx % palette.length]),
-                            borderColor: '#ffffff',
-                            borderWidth: 2
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: true,
-                        cutout: '62%',
-                        plugins: {
-                            legend: {
-                                position: 'bottom',
-                                labels: {
-                                    boxWidth: 12,
-                                    font: { size: 11 }
-                                }
-                            },
-                            tooltip: {
-                                callbacks: {
-                                    label: function (context) {
-                                        const val = Number(context.raw || 0);
-                                        return ' ' + context.label + ': Rp' + val.toLocaleString('id-ID');
+            const donutChart = new ApexCharts(donutEl, {
+                series: totalSum > 0 ? cleanedSeries : [1],
+                labels: totalSum > 0
+                    ? (Array.isArray(DONUT_LABELS) && DONUT_LABELS.length ? DONUT_LABELS : ['Data'])
+                    : ['Belum ada data'],
+                chart: {
+                    type: 'donut',
+                    height: 270
+                },
+                colors: ['#d97706', '#10b981', '#ea580c', '#f59e0b', '#059669', '#b45309'],
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            size: '64%',
+                            labels: {
+                                show: true,
+                                total: {
+                                    show: true,
+                                    label: 'Total',
+                                    color: '#64748b',
+                                    formatter: function () {
+                                        return formatRp(totalSum);
                                     }
                                 }
                             }
                         }
                     }
-                });
-            })();
-        </script>
-    @endif
-
-    <script>
-        (function () {
-            const BALANCE_PAYLOAD = @json($balanceModalPayload);
-            const EXPENSE_HISTORY = @json($expenseHistoryItems);
-            const TOTAL_EXPENSE = @json((int) ($totalExpense ?? 0));
-
-            const balTitleEl = document.getElementById('balanceModalTitle');
-            const balSubtitleEl = document.getElementById('balanceModalSubtitle');
-            const balBodyEl = document.getElementById('balanceModalBody');
-            const balTotalEl = document.getElementById('balanceModalTotal');
-            const balModalEl = document.getElementById('dashboardBalanceModal');
-
-            const expModalEl = document.getElementById('expenseHistoryModal');
-            const expBodyEl = document.getElementById('expenseHistoryBody');
-            const expTotalEl = document.getElementById('expenseHistoryTotal');
-
-            let expDtInstance = null;
-
-            function formatRp(amount) {
-                const num = Number(amount || 0);
-                const sign = num < 0 ? '-' : '';
-                return sign + 'Rp' + Math.abs(num).toLocaleString('id-ID');
-            }
-
-            function formatDateDisplay(rawDate) {
-                if (!rawDate) return '-';
-                const parts = String(rawDate).slice(0, 10).split('-');
-                if (parts.length === 3) {
-                    return parts[2] + '-' + parts[1] + '-' + parts[0];
-                }
-                return String(rawDate);
-            }
-
-            function escapeHtml(val) {
-                if (val === null || val === undefined || val === '') return '-';
-                return String(val)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;');
-            }
-
-            function openBsModal(el) {
-                if (!el) return;
-                if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
-                    window.jQuery(el).modal('show');
-                    return;
-                }
-                el.classList.add('show');
-                el.style.display = 'block';
-                el.removeAttribute('aria-hidden');
-            }
-
-            function closeFallbackModal(el) {
-                if (!el) return;
-                if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
-                    window.jQuery(el).modal('hide');
-                }
-                el.classList.remove('show');
-                el.style.display = 'none';
-                el.setAttribute('aria-hidden', 'true');
-            }
-
-            function renderBalanceModal(key) {
-                const group = BALANCE_PAYLOAD[key];
-                if (!group) return;
-
-                balTitleEl.textContent = group.title || 'Saldo Akhir per COA';
-                balSubtitleEl.textContent = group.subtitle || '';
-                balTotalEl.textContent = formatRp(group.total);
-
-                const items = Array.isArray(group.items) ? group.items : [];
-                const absTotal = Math.abs(Number(group.total || 0));
-
-                if (!items.length) {
-                    balBodyEl.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada saldo COA pada kelompok ini.</td></tr>';
-                    return;
-                }
-
-                balBodyEl.innerHTML = items.map((item) => {
-                    const bal = Number(item.balance || 0);
-                    const pct = absTotal > 0 ? ((Math.abs(bal) / absTotal) * 100).toFixed(1) + '%' : '0.0%';
-
-                    return '<tr>'
-                        + '<td class="font-weight-semibold">' + escapeHtml(item.label) + '</td>'
-                        + '<td class="text-right font-weight-bold text-nowrap">' + formatRp(bal) + '</td>'
-                        + '<td class="text-right text-muted text-nowrap">' + pct + '</td>'
-                        + '</tr>';
-                }).join('');
-            }
-
-            document.querySelectorAll('[data-balance-modal-key]').forEach((card) => {
-                card.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    renderBalanceModal(this.getAttribute('data-balance-modal-key'));
-                    openBsModal(balModalEl);
-                });
-
-                card.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        renderBalanceModal(this.getAttribute('data-balance-modal-key'));
-                        openBsModal(balModalEl);
+                },
+                dataLabels: {
+                    enabled: totalSum > 0,
+                    formatter: function (val) {
+                        return (Number(val) || 0).toFixed(1) + '%';
                     }
+                },
+                tooltip: {
+                    y: {
+                        formatter: function (val) {
+                            return totalSum > 0 ? formatRp(val) : 'Rp0';
+                        }
+                    }
+                },
+                legend: {
+                    position: 'bottom',
+                    fontSize: '12px',
+                    labels: { colors: '#334155' }
+                }
+            });
+            donutChart.render();
+        }
+
+        // Render Popup Detail Pengeluaran secara DESC
+        function renderExpenseDetailList() {
+            const query = String($('#expenseSearchInput').val() || '').trim().toLowerCase();
+            let items = Array.isArray(EXPENSE_ROWS) ? EXPENSE_ROWS.slice() : [];
+
+            if (query) {
+                items = items.filter(function (row) {
+                    const desc = String(row.detail_note || row.master_note || '').toLowerCase();
+                    const lbl = String(row.label || '').toLowerCase();
+                    const dt = String(row.date || '').toLowerCase();
+                    return desc.includes(query) || lbl.includes(query) || dt.includes(query);
                 });
+            }
+
+            items.sort(function (a, b) {
+                if (activeSort === 'date_desc') {
+                    const da = String(a.date || '');
+                    const db = String(b.date || '');
+                    if (db !== da) return db.localeCompare(da);
+                    return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+                }
+                // Default: Nominal DESC
+                const diff = (Number(b.amount) || 0) - (Number(a.amount) || 0);
+                if (diff !== 0) return diff;
+                return String(b.date || '').localeCompare(String(a.date || ''));
             });
 
-            function destroyExpenseDataTable() {
-                if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
-                    if (expDtInstance) {
-                        expDtInstance.destroy();
-                        expDtInstance = null;
-                    } else if (window.jQuery.fn.DataTable.isDataTable('#expenseHistoryDataTable')) {
-                        window.jQuery('#expenseHistoryDataTable').DataTable().destroy();
-                    }
-                }
+            if (!items.length) {
+                $('#expenseDetailList').html(
+                    '<div style="text-align:center; color:#64748b; padding:24px; font-size:13px;">Tidak ada data pengeluaran yang cocok.</div>'
+                );
+                return;
             }
 
-            function initExpenseDataTable() {
-                if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
-                    expDtInstance = window.jQuery('#expenseHistoryDataTable').DataTable({
-                        paging: true,
-                        pageLength: 10,
-                        lengthMenu: [5, 10, 25, 50],
-                        searching: true,
-                        info: true,
-                        autoWidth: false,
-                        order: [[0, 'desc']]
-                    });
-                }
+            const html = items.map(function (row, idx) {
+                const amt = Number(row.amount) || 0;
+                const lbl = row.label || 'Pengeluaran';
+                const note = row.detail_note || row.master_note || '-';
+                const dt = row.date || '';
+
+                return `<div class="mp-exp-row">
+                    <div style="min-width:0;">
+                        <div style="font-size:14px; font-weight:700; color:#1e293b;">#${idx + 1} · ${escapeHtml(note)}</div>
+                        <div style="font-size:12px; color:#64748b; margin-top:2px;">${escapeHtml(lbl)}${dt ? ' • ' + escapeHtml(dt) : ''}</div>
+                    </div>
+                    <div style="font-size:14px; font-weight:800; color:#b45309; white-space:nowrap;">${formatRp(amt)}</div>
+                </div>`;
+            }).join('');
+
+            $('#expenseDetailList').html(html);
+        }
+
+        function openExpenseModal() {
+            $('#expenseSearchInput').val('');
+            renderExpenseDetailList();
+            $('#expenseDetailModal').addClass('is-open');
+            setTimeout(function () {
+                $('#expenseSearchInput').focus();
+            }, 120);
+        }
+
+        function closeExpenseModal() {
+            $('#expenseDetailModal').removeClass('is-open');
+        }
+
+        $('#btnOpenExpenseModal, #btnTileExpense, #btnDetailPengeluaranInline, #btnSeeAllExpense').on('click', openExpenseModal);
+        $('#btnCloseExpenseModal').on('click', closeExpenseModal);
+        $('#expenseDetailModal').on('click', function (e) {
+            if (e.target === this) closeExpenseModal();
+        });
+
+        $('.mp-sort-chip').on('click', function () {
+            activeSort = $(this).data('sort') || 'amount_desc';
+            $('.mp-sort-chip').removeClass('is-active');
+            $(this).addClass('is-active');
+            renderExpenseDetailList();
+        });
+
+        $('#expenseSearchInput').on('input', renderExpenseDetailList);
+
+        function showAccountBreakdownPopup(title, totalVal, accounts) {
+            const list = Array.isArray(accounts) ? accounts : [];
+            let rowsHtml = '';
+            if (list.length) {
+                rowsHtml = '<div style="text-align:left; margin-top:10px; max-height:240px; overflow-y:auto;">'
+                    + list.map(function (acc) {
+                        return '<div style="display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">'
+                            + '<span>' + escapeHtml(acc.label || acc.name || '-') + '</span>'
+                            + '<strong>' + formatRp(acc.balance || 0) + '</strong>'
+                            + '</div>';
+                    }).join('')
+                    + '</div>';
             }
 
-            function renderExpenseHistoryModal() {
-                destroyExpenseDataTable();
-
-                const rows = Array.isArray(EXPENSE_HISTORY) ? EXPENSE_HISTORY : [];
-                expTotalEl.textContent = formatRp(TOTAL_EXPENSE);
-
-                expBodyEl.innerHTML = rows.map((row) => {
-                    const isoDate = escapeHtml(String(row.date || '').slice(0, 10));
-                    const dispDate = escapeHtml(formatDateDisplay(row.date));
-                    const amt = Number(row.amount || 0);
-
-                    return '<tr>'
-                        + '<td class="text-nowrap" data-order="' + isoDate + '">' + dispDate + '</td>'
-                        + '<td class="font-weight-semibold">' + escapeHtml(row.label) + '</td>'
-                        + '<td>' + escapeHtml(row.master_note) + '</td>'
-                        + '<td>' + escapeHtml(row.detail_note) + '</td>'
-                        + '<td class="text-right font-weight-bold text-nowrap" data-order="' + amt + '">' + formatRp(amt) + '</td>'
-                        + '</tr>';
-                }).join('');
-
-                initExpenseDataTable();
-            }
-
-            const expCardEl = document.getElementById('openExpenseHistoryCard');
-            if (expCardEl) {
-                expCardEl.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    renderExpenseHistoryModal();
-                    openBsModal(expModalEl);
-                });
-
-                expCardEl.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        renderExpenseHistoryModal();
-                        openBsModal(expModalEl);
-                    }
-                });
-            }
-
-            [balModalEl, expModalEl].forEach((mEl) => {
-                if (!mEl) return;
-                mEl.querySelectorAll('[data-dismiss="modal"]').forEach((btn) => {
-                    btn.addEventListener('click', () => closeFallbackModal(mEl));
-                });
-                mEl.addEventListener('click', function (e) {
-                    if (e.target === mEl) {
-                        closeFallbackModal(mEl);
-                    }
-                });
+            Swal.fire({
+                title: title,
+                html: '<div style="font-size:18px; font-weight:800; color:#b45309;">' + formatRp(totalVal) + '</div>' + rowsHtml,
+                confirmButtonColor: '#d97706'
             });
-        })();
+        }
+
+        $('#btnMetricKas').on('click', function () {
+            showAccountBreakdownPopup('Saldo Kas', KAS_TOTAL, CASH_ACCOUNTS);
+        });
+
+        $('#btnMetricPool').on('click', function () {
+            showAccountBreakdownPopup('Saldo Pool', POOL_TOTAL, POOL_ACCOUNTS);
+        });
+
+        $('#btnMetricAset').on('click', function () {
+            showAccountBreakdownPopup('Total Aset (Kas + Pool)', ASET_TOTAL, ASSET_ACCOUNTS);
+        });
+
+        $('#logoutForm').on('submit', async function (e) {
+            e.preventDefault();
+            const form = this;
+            if (typeof Swal !== 'undefined') {
+                const res = await Swal.fire({
+                    title: 'Logout?',
+                    text: 'Yakin ingin keluar dari aplikasi?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Logout',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#d97706',
+                    cancelButtonColor: '#94a3b8'
+                });
+                if (res.isConfirmed) {
+                    form.submit();
+                }
+                return;
+            }
+            if (window.confirm('Yakin ingin keluar dari aplikasi?')) {
+                form.submit();
+            }
+        });
+    })(jQuery);
     </script>
-@endsection
+</body>
+</html>

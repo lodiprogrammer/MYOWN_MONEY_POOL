@@ -64,6 +64,13 @@ class AccountMutationController extends Controller
             $query->whereDate('date', '<=', $request->input('date_to'));
         }
 
+        $sortBy = (string) $request->input('sort_by', 'date');
+        if ($sortBy === 'total') {
+            $query->orderByDesc('total')->orderByDesc('date')->orderByDesc('id');
+        } else {
+            $query->orderByDesc('date')->orderByDesc('id');
+        }
+
         return DataTables::of($query)
             ->editColumn('date', function (AccountMutation $row) {
                 return optional($row->date)->format('d M Y') ?? '-';
@@ -241,7 +248,6 @@ class AccountMutationController extends Controller
         $amt = (int) $validated['amount'];
 
         if ($validated['entry_type'] === 'expense') {
-            // Pengeluaran: Beban/Kategori di Debit, Kas/Pool berkurang di Credit
             $detailRows = [
                 [
                     'coa_id' => $categoryCoa->id,
@@ -261,7 +267,6 @@ class AccountMutationController extends Controller
                 ],
             ];
         } else {
-            // Pemasukan: Kas/Pool bertambah di Debit, Pendapatan/Kategori di Credit
             $detailRows = [
                 [
                     'coa_id' => $assetCoa->id,

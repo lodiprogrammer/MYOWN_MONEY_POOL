@@ -1,350 +1,883 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ isset($title) ? $title : 'Account Mutation' }} — MoneyPool</title>
 
-@section('content')
-    @if (session('status'))
-        <div class="alert alert-success border-0 shadow-sm small mb-3" style="border-radius: 14px;">
-            <i class="fa fa-check-circle mr-1"></i>{{ session('status') }}
-        </div>
-    @endif
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <div class="soft-card">
-        <div class="soft-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div>
-                <h6 class="font-weight-bold mb-0">Account Mutation (Jurnal &amp; Mutasi)</h6>
-                <small class="text-muted">Pemasukan, pengeluaran &amp; mutasi kas/pool — Grup house1</small>
-            </div>
-            <div class="d-flex align-items-center">
-                <a href="{{ route('account-mutation.quick') }}" class="btn btn-sm btn-soft-blue mr-2">
-                    <i class="fa fa-mobile mr-1"></i>Quick Entry
-                </a>
-                <a href="{{ route('account-mutation.create') }}" class="btn btn-sm btn-soft-yellow">
-                    <i class="fa fa-plus mr-1"></i>Tambah Mutasi
-                </a>
-            </div>
-        </div>
-
-        <div class="soft-card-body">
-            {{-- Filter --}}
-            <form id="mutation-filter-form" class="row mb-3" onsubmit="return false;">
-                <div class="col-md-4 mb-2">
-                    <input type="text" name="search" id="filter-search" class="form-control form-control-sm"
-                        style="border-radius: 12px;" placeholder="Cari no. voucher atau catatan..."
-                        value="{{ $filters['search'] ?? '' }}">
-                </div>
-                <div class="col-md-2 mb-2">
-                    <select name="status" id="filter-status" class="form-control form-control-sm" style="border-radius: 12px;">
-                        <option value="">-- Status --</option>
-                        <option value="posted" {{ ($filters['status'] ?? '') === 'posted' ? 'selected' : '' }}>Posted</option>
-                        <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }}>Draft</option>
-                    </select>
-                </div>
-                <div class="col-md-2 mb-2">
-                    <input type="date" name="date_from" id="filter-date-from" class="form-control form-control-sm"
-                        style="border-radius: 12px;" value="{{ $filters['date_from'] ?? '' }}">
-                </div>
-                <div class="col-md-2 mb-2">
-                    <input type="date" name="date_to" id="filter-date-to" class="form-control form-control-sm"
-                        style="border-radius: 12px;" value="{{ $filters['date_to'] ?? '' }}">
-                </div>
-                <div class="col-md-2 mb-2 d-flex">
-                    <button type="button" id="btn-filter" class="btn btn-sm btn-soft-blue mr-1">
-                        <i class="fa fa-filter"></i>
-                    </button>
-                    <button type="button" id="btn-reset" class="btn btn-sm btn-light border" style="border-radius: 12px;">Reset</button>
-                </div>
-            </form>
-
-            <div class="table-responsive" style="position: relative;">
-                {{-- SKELETON AWAL --}}
-                <div id="mutation-skeleton-init" class="dt-skeleton-overlay is-active">
-                    @for ($i = 0; $i < 10; $i++)
-                        <div class="dt-skeleton-row">
-                            <div><div class="dt-skeleton-block is-code"></div></div>
-                            <div>
-                                <div class="dt-skeleton-block is-name"></div>
-                                <div class="dt-skeleton-block is-subname"></div>
-                            </div>
-                            <div><div class="dt-skeleton-block is-code"></div></div>
-                            <div><div class="dt-skeleton-block is-pill"></div></div>
-                            <div>
-                                <div class="dt-skeleton-block is-user"></div>
-                                <div class="dt-skeleton-block is-time"></div>
-                            </div>
-                            <div>
-                                <div class="dt-skeleton-block is-user"></div>
-                                <div class="dt-skeleton-block is-time"></div>
-                            </div>
-                            <div class="dt-skeleton-actions">
-                                <div class="dt-skeleton-block is-action-btn"></div>
-                                <div class="dt-skeleton-block is-action-btn"></div>
-                                <div class="dt-skeleton-block is-action-btn"></div>
-                            </div>
-                        </div>
-                    @endfor
-                </div>
-
-                <table id="mutation-table" class="table table-hover align-middle mb-0 small" style="width:100%;">
-                    <thead class="thead-light">
-                        <tr>
-                            <th>Tanggal</th>
-                            <th>Voucher / Catatan</th>
-                            <th class="text-right">Total</th>
-                            <th>Status</th>
-                            <th>Dibuat Oleh</th>
-                            <th>Terakhir Update</th>
-                            <th class="text-right" style="min-width: 155px;">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    {{-- Modal History Mutasi --}}
-    <div class="modal fade" id="mutationHistoryModal" tabindex="-1" role="dialog" aria-labelledby="mutationHistoryModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-            <div class="modal-content border-0 shadow" style="border-radius: 20px;">
-                <div class="modal-header border-bottom" style="border-color: #f1f5f9 !important;">
-                    <div>
-                        <h6 class="modal-title font-weight-bold mb-0" id="mutationHistoryModalLabel">
-                            <i class="fa fa-history text-warning mr-2"></i>Riwayat Perubahan Mutasi
-                        </h6>
-                        <small class="text-muted" id="historyMutationSubtitle">-</small>
-                    </div>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body" id="mutationHistoryBody">
-                    <p class="text-muted small mb-0">Memuat riwayat...</p>
-                </div>
-                <div class="modal-footer border-top" style="border-color: #f1f5f9 !important;">
-                    <button type="button" class="btn btn-sm btn-light border" style="border-radius: 12px;" data-dismiss="modal">Tutup</button>
-                </div>
-            </div>
-        </div>
-    </div>
-@endsection
-
-@section('style')
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
     <style>
-        #mutation-table_wrapper .dataTables_length select,
-        #mutation-table_wrapper .dataTables_filter input {
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #f5f5f4;
+            color: #1e293b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .mp-page {
+            min-height: 100vh;
+            padding-bottom: 88px;
+        }
+
+        .mp-hero {
+            background: linear-gradient(115deg, #fffbeb 0%, #fef3c7 52%, #fde68a 100%);
+            border-bottom: 1px solid #e7e5e4;
+            padding: 16px 18px 18px;
+        }
+
+        .mp-hero-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .mp-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 16px;
+            text-decoration: none;
+        }
+
+        .mp-back-link:hover {
+            color: #b45309;
+        }
+
+        .mp-badge-group {
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
             border-radius: 12px;
-            border: 1px solid #e2e8f0;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
         }
-        #mutation-table_wrapper .dataTables_filter input:focus,
-        #mutation-table_wrapper .dataTables_length select:focus {
+
+        .mp-main {
+            max-width: 1120px;
+            margin: 14px auto 0;
+            padding: 0 14px;
+        }
+
+        .mp-search-wrap {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .mp-search-ico {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #92400e;
+            pointer-events: none;
+        }
+
+        .mp-search-input {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 20px;
+            padding: 11px 16px 11px 42px;
+            font-size: 16px;
+            color: #1e293b;
             outline: none;
-            border-color: #fbbf24;
-            box-shadow: 0 0 0 2px #fef3c7;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
         }
-        #mutation-table_wrapper .dataTables_info,
-        #mutation-table_wrapper .dataTables_length,
-        #mutation-table_wrapper .dataTables_filter {
-            font-size: .875rem;
-            color: #475569;
+
+        .mp-search-input:focus {
+            border-color: #d97706;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
         }
-        #mutation-table_wrapper .dataTables_filter {
+
+        .mp-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .mp-btn {
+            border: 0;
+            border-radius: 16px;
+            padding: 9px 13px;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.12s ease;
+        }
+
+        .mp-btn:active {
+            transform: scale(0.94);
+        }
+
+        .mp-btn-amber {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
+        }
+
+        .mp-btn-soft-amber {
+            background: #fef08a;
+            color: #713f12;
+        }
+
+        .mp-btn-sage {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .mp-btn-white {
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #e7e5e4;
+        }
+
+        .mp-card {
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .mp-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .mp-voucher {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .mp-status-posted {
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .mp-status-draft {
+            background: #ffedd5;
+            color: #c2410c;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .mp-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px 0 4px;
+        }
+
+        .mp-meta-left {
+            border-right: 1px solid #f1f5f9;
+            padding-right: 8px;
+        }
+
+        .mp-meta-lbl {
+            margin: 0 0 2px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .mp-meta-val {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .mp-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .mp-act-btn {
+            border: 0;
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        .mp-act-btn:active {
+            transform: scale(0.95);
+        }
+
+        .mp-act-history {
+            background: #f5f5f4;
+            color: #334155;
+        }
+
+        .mp-act-edit {
+            background: #fef08a;
+            color: #713f12;
+        }
+
+        .mp-act-delete {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 10px 14px;
+        }
+
+        .mp-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 1060;
             display: none;
         }
-        #mutation-table tbody td {
-            vertical-align: middle;
+
+        .mp-backdrop.is-open {
+            display: block;
+        }
+
+        .mp-sheet {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            max-width: 560px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 24px 24px 0 0;
+            padding: 14px 18px 24px;
+            z-index: 1070;
+            transform: translateY(100%);
+            transition: transform 0.25s ease;
+            max-height: 82vh;
+            overflow-y: auto;
+            box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.16);
+        }
+
+        .mp-sheet.is-open {
+            transform: translateY(0);
+        }
+
+        .mp-sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 999px;
+            background: #d6d3d1;
+            margin: 0 auto 12px;
+        }
+
+        .mp-form-group {
+            margin-bottom: 12px;
+        }
+
+        .mp-form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 4px;
+        }
+
+        .mp-form-control {
+            width: 100%;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 16px;
+            color: #1e293b;
+            background: #ffffff;
+            outline: none;
+        }
+
+        .mp-form-control:focus {
+            border-color: #d97706;
+        }
+
+        .mp-skel {
+            height: 14px;
+            border-radius: 8px;
+            background: #e7e5e4;
+            margin-bottom: 8px;
+            animation: mpPulse 1.2s infinite ease-in-out;
+        }
+
+        @keyframes mpPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .mp-bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1050;
+            background: #ffffff;
+            border-top: 1px solid #e7e5e4;
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+            padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .mp-bottom-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        .mp-nav-link {
+            background: transparent;
+            border: 0;
+            padding: 4px 16px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .mp-nav-link.is-active,
+        .mp-nav-link:hover {
+            color: #b45309;
+        }
+
+        .mp-nav-link i {
+            font-size: 18px;
         }
     </style>
-@endsection
+</head>
+<body>
+    @php
+        $safeFilters = (isset($filters) && is_array($filters)) ? $filters : [];
+        $fSearch = isset($safeFilters['search']) ? (string) $safeFilters['search'] : '';
+        $fStatus = isset($safeFilters['status']) ? (string) $safeFilters['status'] : '';
+        $fDateFrom = isset($safeFilters['date_from']) ? (string) $safeFilters['date_from'] : '';
+        $fDateTo = isset($safeFilters['date_to']) ? (string) $safeFilters['date_to'] : '';
+    @endphp
 
-@section('script')
-    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
-    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-    <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
+    <div class="mp-page">
+        <header class="mp-hero">
+            <div class="mp-hero-inner">
+                <a href="{{ route('dashboard') }}" class="mp-back-link">
+                    <i class="fa fa-arrow-left"></i>
+                    <span>Account Mutation</span>
+                </a>
+                <span class="mp-badge-group">house1</span>
+            </div>
+        </header>
+
+        <main class="mp-main">
+            <div class="mp-search-wrap">
+                <i class="fa fa-search mp-search-ico"></i>
+                <input type="text" id="mobileSearchInput" class="mp-search-input"
+                    placeholder="Cari nomor voucher atau catatan..." value="{{ $fSearch }}">
+            </div>
+
+            <div class="mp-toolbar">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                    <button type="button" id="btnResetFilters" class="mp-btn mp-btn-amber" title="Reset Filter">
+                        <i class="fa fa-refresh"></i>
+                    </button>
+                    <button type="button" id="btnOpenFilterSheet" class="mp-btn mp-btn-amber">
+                        <i class="fa fa-sliders"></i>
+                        <span>Filter</span>
+                    </button>
+                    <button type="button" id="btnDateFilterChip" class="mp-btn mp-btn-white">
+                        <i class="fa fa-calendar" style="color:#b45309;"></i>
+                        <span id="dateRangeText">Rentang Tanggal</span>
+                    </button>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <a href="{{ route('account-mutation.quick') }}" class="mp-btn mp-btn-sage">
+                        <i class="fa fa-bolt"></i>
+                        <span>Quick Entry</span>
+                    </a>
+                    <a href="{{ route('account-mutation.create') }}" class="mp-btn mp-btn-soft-amber">
+                        <i class="fa fa-plus"></i>
+                        <span>Baru</span>
+                    </a>
+                </div>
+            </div>
+
+            <input type="hidden" id="filterStatus" value="{{ $fStatus }}">
+            <input type="hidden" id="filterDateFrom" value="{{ $fDateFrom }}">
+            <input type="hidden" id="filterDateTo" value="{{ $fDateTo }}">
+
+            <div id="mutationCardsContainer"></div>
+
+            <div id="loadMoreWrap" style="display:none; text-align:center; margin-top:12px;">
+                <button type="button" id="btnLoadMore" class="mp-btn mp-btn-white">
+                    Muat Lebih Banyak
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <div id="mpBackdrop" class="mp-backdrop"></div>
+
+    {{-- Bottom Sheet Filter --}}
+    <div id="filterSheet" class="mp-sheet" role="dialog" aria-modal="true">
+        <div class="mp-sheet-handle"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+            <h6 style="margin:0; font-size:16px; font-weight:700; color:#1e293b;">Filter Mutasi</h6>
+            <button type="button" class="mp-btn mp-btn-white close-sheet-btn" style="padding:6px 10px;">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+
+        <div class="mp-form-group">
+            <label for="sheetStatus" class="mp-form-label">Status</label>
+            <select id="sheetStatus" class="mp-form-control">
+                <option value="">Semua Status</option>
+                <option value="posted">Posted</option>
+                <option value="draft">Draft</option>
+            </select>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="mp-form-group">
+                <label for="sheetDateFrom" class="mp-form-label">Dari Tanggal</label>
+                <input type="date" id="sheetDateFrom" class="mp-form-control">
+            </div>
+            <div class="mp-form-group">
+                <label for="sheetDateTo" class="mp-form-label">Sampai Tanggal</label>
+                <input type="date" id="sheetDateTo" class="mp-form-control">
+            </div>
+        </div>
+
+        <button type="button" id="btnApplyFilter" class="mp-btn mp-btn-amber" style="width:100%; justify-content:center; padding:12px 16px; font-size:15px;">
+            Terapkan Filter
+        </button>
+    </div>
+
+    {{-- Bottom Sheet History --}}
+    <div id="historySheet" class="mp-sheet" role="dialog" aria-modal="true">
+        <div class="mp-sheet-handle"></div>
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div>
+                <h6 style="margin:0; font-size:16px; font-weight:700; color:#1e293b;">Riwayat Perubahan</h6>
+                <small id="historySheetSub" style="color:#64748b;">-</small>
+            </div>
+            <button type="button" class="mp-btn mp-btn-white close-sheet-btn" style="padding:6px 10px;">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+        <div id="historySheetBody">
+            <p style="color:#64748b; font-size:13px; margin:0;">Memuat riwayat...</p>
+        </div>
+    </div>
+
+    {{-- Bottom Navigation: Home, PIN, Logout --}}
+    <nav class="mp-bottom-nav" aria-label="Bottom Navigation">
+        <div class="mp-bottom-inner">
+            <a href="{{ route('dashboard') }}" class="mp-nav-link">
+                <i class="fa fa-home"></i>
+                <span>Home</span>
+            </a>
+
+            <a href="{{ route('account-mutation.quick') }}" class="mp-nav-link">
+                <i class="fa fa-bolt"></i>
+                <span>Quick Entry</span>
+            </a>
+
+            <form id="logoutForm" method="POST" action="{{ route('logout') }}" style="margin:0;">
+                @csrf
+                <button type="submit" class="mp-nav-link">
+                    <i class="fa fa-sign-out"></i>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </nav>
 
     <script>
-        (function () {
-            function escapeHtml(val) {
-                if (val === null || val === undefined || val === '') return '-';
-                return String(val)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;');
+    (function ($) {
+        const DATA_URL = "{{ route('account-mutation.data') }}";
+        const LOGS_BASE_URL = "{{ url('account-mutation') }}";
+        const EDIT_BASE_URL = "{{ url('account-mutation') }}";
+        const CSRF_TOKEN = "{{ csrf_token() }}";
+        const FLASH_STATUS = {!! json_encode(session('status')) !!};
+        const FLASH_SUCCESS = {!! json_encode(session('success')) !!};
+        const FLASH_ERROR = {!! json_encode(session('error')) !!};
+
+        let currentPage = 1;
+        const perPage = 10;
+        let isLoading = false;
+        let hasMore = true;
+        let searchTimer = null;
+
+        function escapeHtml(val) {
+            if (val === null || val === undefined || val === '') return '-';
+            return String(val)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function stripHtml(htmlStr) {
+            if (!htmlStr) return '';
+            try {
+                const div = document.createElement('div');
+                div.innerHTML = String(htmlStr);
+                return (div.textContent || div.innerText || '').trim();
+            } catch (e) {
+                return String(htmlStr).replace(/<[^>]*>/g, '').trim();
+            }
+        }
+
+        function updateDateText() {
+            const from = $('#filterDateFrom').val();
+            const to = $('#filterDateTo').val();
+            if (from && to) {
+                $('#dateRangeText').text(from + ' s/d ' + to);
+            } else if (from) {
+                $('#dateRangeText').text('Mulai ' + from);
+            } else if (to) {
+                $('#dateRangeText').text('S/d ' + to);
+            } else {
+                $('#dateRangeText').text('Rentang Tanggal');
+            }
+        }
+
+        function renderSkeletons(count = 3) {
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                html += '<div class="mp-card">'
+                    + '<div class="mp-skel" style="width:50%;"></div>'
+                    + '<div class="mp-skel" style="width:82%;"></div>'
+                    + '<div class="mp-skel" style="width:36%;"></div>'
+                    + '</div>';
+            }
+            $('#mutationCardsContainer').html(html);
+        }
+
+        function renderCards(rows, isAppend) {
+            if (!isAppend) {
+                $('#mutationCardsContainer').empty();
             }
 
-            function renderLogs(logs) {
-                return logs.map(function (log) {
-                    const action = escapeHtml(log.action || 'update');
-                    const userName = escapeHtml(log.user_name || 'Sistem');
-                    const time = escapeHtml(log.time || '-');
-                    const changes = log.changes && typeof log.changes === 'object' ? log.changes : {};
-                    const rowsHtml = Object.keys(changes).map(function (field) {
-                        const pair = changes[field] || {};
-                        const oldVal = escapeHtml(typeof pair === 'object' ? JSON.stringify(pair.old ?? '-') : '-');
-                        const newVal = escapeHtml(typeof pair === 'object' ? JSON.stringify(pair.new ?? '-') : JSON.stringify(pair));
-                        return '<tr>'
-                            + '<td class="font-weight-semibold">' + escapeHtml(field) + '</td>'
-                            + '<td class="text-muted">' + oldVal + '</td>'
-                            + '<td class="font-weight-semibold">' + newVal + '</td>'
-                            + '</tr>';
-                    }).join('');
+            if (!Array.isArray(rows) || rows.length === 0) {
+                if (!isAppend) {
+                    $('#mutationCardsContainer').html(
+                        '<div class="mp-card" style="text-align:center; color:#64748b; padding:24px;">Belum ada data Account Mutation.</div>'
+                    );
+                }
+                return;
+            }
 
-                    const tableHtml = rowsHtml
-                        ? '<div class="table-responsive mt-2"><table class="table table-sm table-bordered mb-0 small">'
-                            + '<thead class="thead-light"><tr><th>Field</th><th>Sebelum</th><th>Sesudah</th></tr></thead>'
-                            + '<tbody>' + rowsHtml + '</tbody></table></div>'
-                        : '';
+            let html = '';
+            rows.forEach(function (item) {
+                try {
+                    if (!item || typeof item !== 'object') return;
+                    const id = item.id;
+                    const statusRaw = String(item.status || '');
+                    const statusClean = stripHtml(statusRaw).toLowerCase();
+                    const isPosted = statusRaw.toLowerCase().includes('posted') || statusClean === 'posted';
+                    const badge = isPosted
+                        ? '<span class="mp-status-posted">Posted</span>'
+                        : '<span class="mp-status-draft">Draft</span>';
 
-                    return '<div class="p-3 mb-2 border" style="border-radius:14px;border-color:#f1f5f9 !important;background:#fafaf9;">'
-                        + '<div class="d-flex justify-content-between align-items-center small">'
-                        + '<div><span class="badge badge-pill px-2 py-1 mr-2" style="background:#e0f2fe;color:#0284c7;">' + action + '</span>'
-                        + '<strong>' + userName + '</strong></div>'
-                        + '<span class="text-muted">' + time + '</span>'
+                    const dateText = escapeHtml(stripHtml(item.date) || '-');
+                    const voucherRaw = stripHtml(item.voucher_number);
+                    const voucherTitle = escapeHtml(voucherRaw || ('#' + id));
+                    const totalText = escapeHtml(stripHtml(item.total) || 'Rp0');
+
+                    const editUrl = EDIT_BASE_URL + '/' + id + '/edit';
+                    const destroyUrl = EDIT_BASE_URL + '/' + id;
+
+                    html += '<div class="mp-card">'
+                        + '<div class="mp-card-top">'
+                        + '  <div style="min-width:0;">'
+                        + '    <p class="mp-voucher">' + voucherTitle + '</p>'
+                        + '  </div>'
+                        + '  ' + badge
                         + '</div>'
-                        + tableHtml
+                        + '<div class="mp-meta-grid">'
+                        + '  <div class="mp-meta-left">'
+                        + '    <p class="mp-meta-lbl">Tanggal</p>'
+                        + '    <p class="mp-meta-val">' + dateText + '</p>'
+                        + '  </div>'
+                        + '  <div>'
+                        + '    <p class="mp-meta-lbl">Total</p>'
+                        + '    <p class="mp-meta-val">' + totalText + '</p>'
+                        + '  </div>'
+                        + '</div>'
+                        + '<div class="mp-actions">'
+                        + '  <button type="button" class="mp-act-btn mp-act-history btn-open-history" data-id="' + id + '" data-label="' + voucherTitle + '">'
+                        + '    <i class="fa fa-history"></i><span>History</span>'
+                        + '  </button>'
+                        + '  <a href="' + editUrl + '" class="mp-act-btn mp-act-edit">'
+                        + '    <i class="fa fa-pencil"></i><span>Edit</span>'
+                        + '  </a>'
+                        + '  <form action="' + destroyUrl + '" method="POST" style="margin:0;" class="form-delete-mutation" data-mutation-label="' + voucherTitle + '">'
+                        + '    <input type="hidden" name="_token" value="' + CSRF_TOKEN + '">'
+                        + '    <input type="hidden" name="_method" value="DELETE">'
+                        + '    <button type="submit" class="mp-act-btn mp-act-delete" title="Hapus"><i class="fa fa-trash"></i></button>'
+                        + '  </form>'
+                        + '</div>'
                         + '</div>';
-                }).join('');
+                } catch (err) {
+                    console.error('Gagal render item mutasi:', item, err);
+                }
+            });
+
+            if (html === '' && !isAppend) {
+                $('#mutationCardsContainer').html(
+                    '<div class="mp-card" style="text-align:center; color:#64748b; padding:24px;">Belum ada data Account Mutation.</div>'
+                );
+                return;
             }
 
-            const table = $('#mutation-table').DataTable({
-                processing: true,
-                serverSide: true,
-                responsive: true,
-                autoWidth: false,
-                pageLength: 10,
-                lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
-                order: [[0, 'desc']],
-                ajax: {
-                    url: "{{ route('account-mutation.data') }}",
-                    type: 'GET',
-                    data: function (d) {
-                        d.search_value = $('#filter-search').val();
-                        d.status = $('#filter-status').val();
-                        d.date_from = $('#filter-date-from').val();
-                        d.date_to = $('#filter-date-to').val();
+            $('#mutationCardsContainer').append(html);
+        }
+
+        function fetchMutations(isAppend) {
+            if (isLoading) return;
+            isLoading = true;
+
+            if (!isAppend) {
+                currentPage = 1;
+                hasMore = true;
+                renderSkeletons(3);
+            }
+
+            const startIdx = (currentPage - 1) * perPage;
+
+            $.ajax({
+                url: DATA_URL,
+                method: 'GET',
+                data: {
+                    draw: currentPage,
+                    start: startIdx,
+                    length: perPage,
+                    search_value: $('#mobileSearchInput').val(),
+                    status: $('#filterStatus').val(),
+                    date_from: $('#filterDateFrom').val(),
+                    date_to: $('#filterDateTo').val()
+                },
+                success: function (res) {
+                    const rows = (res && Array.isArray(res.data)) ? res.data : [];
+                    const totalRecords = Number((res && (res.recordsFiltered ?? res.recordsTotal)) ?? rows.length);
+                    renderCards(rows, isAppend);
+
+                    hasMore = (startIdx + rows.length) < totalRecords && rows.length > 0;
+                    $('#loadMoreWrap').toggle(hasMore);
+                    if (hasMore) {
+                        currentPage += 1;
                     }
                 },
-                columns: [
-                    { data: 'date', name: 'date' },
-                    { data: 'voucher_number', name: 'voucher_number' },
-                    { data: 'total', name: 'total', className: 'text-right' },
-                    { data: 'status', name: 'status' },
-                    { data: 'creator_info', name: 'creator.name', orderable: false, searchable: false },
-                    { data: 'updater_info', name: 'updater.name', orderable: false, searchable: false },
-                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-right' },
-                ],
-                language: {
-                    emptyTable: 'Belum ada data Account Mutation.',
-                    info: 'Menampilkan _START_–_END_ dari _TOTAL_ mutasi',
-                    infoEmpty: 'Tidak ada data',
-                    infoFiltered: '(difilter dari _MAX_ total)',
-                    lengthMenu: 'Tampilkan _MENU_ baris',
-                    paginate: {
-                        previous: '&laquo;',
-                        next: '&raquo;'
+                error: function () {
+                    if (!isAppend) {
+                        $('#mutationCardsContainer').html(
+                            '<div class="mp-card" style="text-align:center; color:#dc2626; padding:20px;">Gagal memuat data mutasi.</div>'
+                        );
                     }
+                },
+                complete: function () {
+                    isLoading = false;
                 }
             });
+        }
 
-            const $wrapper = $('#mutation-table_wrapper');
-            const $skeleton = $('<div class="dt-skeleton-overlay"></div>');
-            $wrapper.append($skeleton);
+        function openSheet($sheet) {
+            $('#mpBackdrop').addClass('is-open');
+            setTimeout(function () {
+                $sheet.addClass('is-open');
+            }, 10);
+        }
 
-            function buildSkeletonRows(count) {
-                let html = '';
-                for (let i = 0; i < count; i++) {
-                    html += '<div class="dt-skeleton-row">'
-                        + '  <div><div class="dt-skeleton-block is-code"></div></div>'
-                        + '  <div><div class="dt-skeleton-block is-name"></div><div class="dt-skeleton-block is-subname"></div></div>'
-                        + '  <div><div class="dt-skeleton-block is-code"></div></div>'
-                        + '  <div><div class="dt-skeleton-block is-pill"></div></div>'
-                        + '  <div><div class="dt-skeleton-block is-user"></div><div class="dt-skeleton-block is-time"></div></div>'
-                        + '  <div><div class="dt-skeleton-block is-user"></div><div class="dt-skeleton-block is-time"></div></div>'
-                        + '  <div class="dt-skeleton-actions">'
-                        + '    <div class="dt-skeleton-block is-action-btn"></div>'
-                        + '    <div class="dt-skeleton-block is-action-btn"></div>'
-                        + '    <div class="dt-skeleton-block is-action-btn"></div>'
-                        + '  </div>'
-                        + '</div>';
-                }
-                return html;
-            }
+        function closeAllSheets() {
+            $('.mp-sheet').removeClass('is-open');
+            setTimeout(function () {
+                $('#mpBackdrop').removeClass('is-open');
+            }, 220);
+        }
 
-            $('#mutation-table').on('preXhr.dt', function () {
-                const rows = table.page.len() || 10;
-                $skeleton.html(buildSkeletonRows(Math.min(rows, 10))).addClass('is-active');
-                window._skeletonShownAt = Date.now();
-            });
+        $('#btnOpenFilterSheet, #btnDateFilterChip').on('click', function () {
+            $('#sheetStatus').val($('#filterStatus').val());
+            $('#sheetDateFrom').val($('#filterDateFrom').val());
+            $('#sheetDateTo').val($('#filterDateTo').val());
+            openSheet($('#filterSheet'));
+        });
 
-            $('#mutation-table').on('xhr.dt', function () {
-                const elapsed = Date.now() - (window._skeletonShownAt || 0);
-                const delay = Math.max(0, 300 - elapsed);
-                setTimeout(function () {
-                    $skeleton.removeClass('is-active');
-                    const $initSkel = $('#mutation-skeleton-init');
-                    if ($initSkel.length) {
-                        $initSkel.fadeOut(150, function () { $(this).remove(); });
-                    }
-                }, delay + 100);
-            });
+        $('#btnApplyFilter').on('click', function () {
+            $('#filterStatus').val($('#sheetStatus').val());
+            $('#filterDateFrom').val($('#sheetDateFrom').val());
+            $('#filterDateTo').val($('#sheetDateTo').val());
+            updateDateText();
+            closeAllSheets();
+            fetchMutations(false);
+        });
 
-            $('#btn-filter').on('click', function () { table.ajax.reload(); });
-            $('#filter-search').on('keypress', function (e) {
-                if (e.which === 13) { e.preventDefault(); table.ajax.reload(); }
-            });
-            $('#filter-status, #filter-date-from, #filter-date-to').on('change', function () { table.ajax.reload(); });
-            $('#btn-reset').on('click', function () {
-                $('#filter-search, #filter-date-from, #filter-date-to').val('');
-                $('#filter-status').val('');
-                table.ajax.reload();
-            });
+        $('#btnResetFilters').on('click', function () {
+            $('#mobileSearchInput').val('');
+            $('#filterStatus, #filterDateFrom, #filterDateTo').val('');
+            updateDateText();
+            fetchMutations(false);
+        });
 
-            $('#mutation-table tbody').on('click', '.btn-history', function () {
-                const id = $(this).data('mutation-id');
-                const label = $(this).data('mutation-label');
-                $('#historyMutationSubtitle').text('Mutasi ' + label);
-                $('#mutationHistoryBody').html('<p class="text-muted small mb-0"><i class="fa fa-spinner fa-spin mr-1"></i>Memuat riwayat...</p>');
+        $('#mobileSearchInput').on('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () {
+                fetchMutations(false);
+            }, 350);
+        });
 
-                $.get("{{ url('account-mutation') }}/" + id + "/logs", function (logs) {
-                    if (!Array.isArray(logs) || !logs.length) {
-                        $('#mutationHistoryBody').html('<p class="text-muted small mb-0">Belum ada log perubahan tercatat.</p>');
-                        return;
-                    }
-                    $('#mutationHistoryBody').html(renderLogs(logs));
-                }).fail(function () {
-                    $('#mutationHistoryBody').html('<p class="text-danger small mb-0">Gagal memuat riwayat perubahan.</p>');
-                });
-            });
+        $('#btnLoadMore').on('click', function () {
+            fetchMutations(true);
+        });
 
-            document.addEventListener('submit', async function (e) {
-                const form = e.target.closest('.form-delete-mutation');
-                if (!form) return;
+        $(document).on('click', '.btn-open-history', function () {
+            const id = $(this).data('id');
+            const label = $(this).data('label');
+            $('#historySheetSub').text('Mutasi ' + label);
+            $('#historySheetBody').html('<p style="color:#64748b; font-size:13px; margin:0;"><i class="fa fa-spinner fa-spin"></i> Memuat riwayat...</p>');
+            openSheet($('#historySheet'));
 
-                e.preventDefault();
-                const label = form.getAttribute('data-mutation-label') || 'mutasi ini';
-
-                if (typeof window.swConfirm === 'function') {
-                    const res = await window.swConfirm({
-                        title: 'Hapus Mutasi?',
-                        text: 'Yakin ingin menghapus mutasi ' + label + '? Data jurnal terkait juga akan dihapus.',
-                        icon: 'warning',
-                        confirmButtonText: 'Ya, Hapus',
-                        cancelButtonText: 'Batal',
-                        confirmButtonColor: '#dc2626',
-                        cancelButtonColor: '#94a3b8'
-                    });
-                    if (res && res.isConfirmed) {
-                        form.submit();
-                    }
+            $.get(LOGS_BASE_URL + '/' + id + '/logs', function (logs) {
+                if (!Array.isArray(logs) || !logs.length) {
+                    $('#historySheetBody').html('<p style="color:#64748b; font-size:13px; margin:0;">Belum ada log perubahan tercatat.</p>');
                     return;
                 }
+                const html = logs.map(function (log) {
+                    return '<div style="padding:10px 12px; margin-bottom:8px; border-radius:12px; background:#fafaf9; border:1px solid #e7e5e4;">'
+                        + '<div style="display:flex; justify-content:space-between; font-size:13px;">'
+                        + '<strong>' + escapeHtml(log.action || 'update') + ' · ' + escapeHtml(log.user_name || 'Sistem') + '</strong>'
+                        + '<span style="color:#64748b;">' + escapeHtml(log.time || '-') + '</span>'
+                        + '</div>'
+                        + '</div>';
+                }).join('');
+                $('#historySheetBody').html(html);
+            }).fail(function () {
+                $('#historySheetBody').html('<p style="color:#dc2626; font-size:13px; margin:0;">Gagal memuat riwayat.</p>');
+            });
+        });
 
-                if (window.confirm('Hapus mutasi ' + label + '?')) {
+        $('.close-sheet-btn, #mpBackdrop').on('click', closeAllSheets);
+
+        document.addEventListener('submit', async function (e) {
+            const form = e.target.closest('.form-delete-mutation');
+            if (!form) return;
+
+            e.preventDefault();
+            const label = form.getAttribute('data-mutation-label') || 'mutasi ini';
+
+            if (typeof Swal !== 'undefined') {
+                const res = await Swal.fire({
+                    title: 'Hapus Mutasi?',
+                    text: 'Yakin ingin menghapus mutasi ' + label + '? Data jurnal terkait juga akan dihapus.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#94a3b8'
+                });
+                if (res.isConfirmed) {
                     form.submit();
                 }
-            }, true);
-        })();
+                return;
+            }
+
+            if (window.confirm('Hapus mutasi ' + label + '?')) {
+                form.submit();
+            }
+        }, true);
+
+        $('#logoutForm').on('submit', async function (e) {
+            e.preventDefault();
+            const form = this;
+            if (typeof Swal !== 'undefined') {
+                const res = await Swal.fire({
+                    title: 'Logout?',
+                    text: 'Yakin ingin keluar dari aplikasi?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Logout',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#d97706',
+                    cancelButtonColor: '#94a3b8'
+                });
+                if (res.isConfirmed) {
+                    form.submit();
+                }
+                return;
+            }
+            if (window.confirm('Yakin ingin keluar dari aplikasi?')) {
+                form.submit();
+            }
+        });
+
+        if (FLASH_STATUS || FLASH_SUCCESS) {
+            Swal.fire({
+                title: 'Berhasil',
+                text: FLASH_STATUS || FLASH_SUCCESS,
+                icon: 'success',
+                confirmButtonColor: '#d97706'
+            });
+        } else if (FLASH_ERROR) {
+            Swal.fire({
+                title: 'Gagal',
+                text: FLASH_ERROR,
+                icon: 'error',
+                confirmButtonColor: '#d97706'
+            });
+        }
+
+        updateDateText();
+        fetchMutations(false);
+    })(jQuery);
     </script>
-@endsection
+</body>
+</html>
