@@ -2,12 +2,34 @@
 
 @section('style')
 <style>
+    .mp-page {
+        padding-bottom: 150px;
+    }
+
     .mp-detail-card {
         background: #fafaf9;
         border: 1px solid #e7e5e4;
         border-radius: 14px;
-        padding: 12px;
+        padding: 14px;
         margin-bottom: 12px;
+        min-width: 0;
+    }
+
+    .mp-detail-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .mp-row-badge {
+        font-size: 12px;
+        font-weight: 800;
+        color: #92400e;
+        background: #fef3c7;
+        padding: 4px 10px;
+        border-radius: 999px;
     }
 
     .mp-btn-remove {
@@ -16,7 +38,8 @@
         padding: 6px 10px;
         background: #fef2f2;
         color: #dc2626;
-        font-size: 13px;
+        font-size: 12px;
+        font-weight: 700;
         cursor: pointer;
     }
 
@@ -28,6 +51,86 @@
         background: #f1f5f9;
         color: #64748b;
         white-space: nowrap;
+    }
+
+    /* Fixed bar di atas bottom nav supaya selalu ngikut saat di-scroll */
+    .mp-fixed-add-bar {
+        position: fixed;
+        left: 14px;
+        right: 14px;
+        bottom: 72px;
+        max-width: 732px;
+        margin: 0 auto;
+        z-index: 1045;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: rgba(255, 251, 235, 0.97);
+        backdrop-filter: blur(8px);
+        border: 1px solid #fcd34d;
+        border-radius: 14px;
+        padding: 9px 12px;
+        box-shadow: 0 8px 20px rgba(180, 83, 9, 0.18);
+    }
+
+    .mp-sticky-meta {
+        font-size: 12px;
+        font-weight: 700;
+        color: #78350f;
+        line-height: 1.3;
+        min-width: 0;
+    }
+
+    .mp-sticky-meta strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-top: 1px;
+    }
+
+    .mp-btn-sticky-add {
+        border: 0;
+        border-radius: 12px;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 800;
+        background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(217, 119, 6, 0.25);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .mp-btn-sticky-add:active {
+        transform: scale(0.95);
+    }
+
+    .mp-summary-box {
+        background: #fafaf9;
+        border: 1px solid #e7e5e4;
+        border-radius: 14px;
+        padding: 14px;
+        margin-top: 12px;
+    }
+
+    .mp-link-full {
+        display: block;
+        text-align: center;
+        margin-top: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #b45309;
+        text-decoration: none;
+    }
+
+    .mp-link-full:hover {
+        text-decoration: underline;
     }
 
     .mp-coa-list {
@@ -42,13 +145,14 @@
         background: #ffffff;
         border: 0;
         border-bottom: 1px solid #f1f5f9;
-        padding: 11px 10px;
+        padding: 12px 10px;
         font-size: 15px;
         color: #1e293b;
         cursor: pointer;
     }
 
-    .mp-coa-item:hover {
+    .mp-coa-item:hover,
+    .mp-coa-item:active {
         background: #fef9c3;
     }
 </style>
@@ -95,7 +199,7 @@
         <div class="mp-hero-inner mp-hero-inner--narrow">
             <a href="{{ route('account-mutation.index') }}" class="mp-back-link">
                 <i class="fa fa-arrow-left"></i>
-                <span>{{ $editing ? 'Edit Mutasi' : 'Tambah Mutasi' }}</span>
+                <span>{{ $editing ? 'Edit Mutasi' : 'Jurnal Lengkap' }}</span>
             </a>
             <a href="{{ route('account-mutation.quick') }}" class="mp-quick-pill">
                 <i class="fa fa-bolt"></i>
@@ -129,7 +233,7 @@
                     <span id="balance-indicator" class="mp-balance-pill">Selisih: Rp0</span>
                 </div>
 
-                <div class="mp-grid-2">
+                <div class="mp-grid-2 mp-grid-2--stack-xs">
                     <div class="mp-group">
                         <label for="date" class="mp-label">Tanggal *</label>
                         <input type="date" name="date" id="date" class="mp-input" value="{{ $oldDate }}">
@@ -145,7 +249,7 @@
                 </div>
 
                 <div class="mp-group" style="margin-bottom:0;">
-                    <label for="note" class="mp-label">Catatan</label>
+                    <label for="note" class="mp-label">Catatan (Opsional)</label>
                     <textarea name="note" id="note" rows="2" class="mp-input"
                         placeholder="Contoh: Gaji bulanan / alokasi pool / belanja">{{ $oldNote }}</textarea>
                 </div>
@@ -157,31 +261,45 @@
                         <h2 class="mp-card-title">Rincian Jurnal</h2>
                         <small style="color:#64748b;">Minimal 2 baris seimbang (Debit &amp; Credit)</small>
                     </div>
-                    <button type="button" class="mp-btn mp-btn-soft-amber" id="btn-add-row">
-                        <i class="fa fa-plus"></i><span>Baris</span>
+                    <button type="button" class="mp-btn mp-btn-soft-amber" id="btn-add-row-top">
+                        <i class="fa fa-plus"></i><span>Tambah</span>
                     </button>
                 </div>
 
                 <div id="mutation-detail-cards"></div>
 
-                <div style="background:#fafaf9; border:1px solid #e7e5e4; border-radius:14px; padding:12px; margin-top:8px;">
-                    <div class="mp-grid-2">
-                        <div>
+                <div class="mp-summary-box">
+                    <div class="mp-grid-2 mp-grid-2--stack-xs" style="margin-bottom:0;">
+                        <div style="margin-bottom:0; min-width:0;">
                             <label class="mp-label">Total Debit</label>
                             <input type="text" id="totaldebit" class="mp-input" style="text-align:right; font-weight:700;" value="0" readonly>
                         </div>
-                        <div>
+                        <div style="margin-bottom:0; min-width:0;">
                             <label class="mp-label">Total Credit</label>
                             <input type="text" id="totalcredit" class="mp-input" style="text-align:right; font-weight:700;" value="0" readonly>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <div style="margin-top:16px;">
-                    <button type="submit" class="mp-btn-submit">
-                        <i class="fa fa-save"></i> {{ $editing ? 'Simpan Perubahan' : 'Simpan Mutasi' }}
-                    </button>
+            <div class="mp-fixed-add-bar">
+                <div class="mp-sticky-meta">
+                    <span>Baris: <span id="form-row-count">2</span></span>
+                    <strong id="form-sticky-balance">Selisih: Rp0</strong>
                 </div>
+                <button type="button" class="mp-btn-sticky-add" id="btn-add-row-sticky">
+                    <i class="fa fa-plus-circle"></i>
+                    <span>Tambah Baris</span>
+                </button>
+            </div>
+
+            <section class="mp-card">
+                <button type="submit" class="mp-btn-submit">
+                    <i class="fa fa-save"></i> {{ $editing ? 'Simpan Perubahan' : 'Simpan Mutasi' }}
+                </button>
+                <a href="{{ route('account-mutation.quick') }}" class="mp-link-full">
+                    Pindah ke Mode Quick Entry
+                </a>
             </section>
         </form>
     </main>
@@ -203,7 +321,7 @@
 @section('script')
 <script>
 (function ($) {
-    const { escapeHtml, digitsOnly, warn } = window.mpShared;
+    const { escapeHtml, digitsOnly, formatRp, warn } = window.mpShared;
     const COA_ITEMS = {!! json_encode($coaList) !!};
     const INITIAL_ROWS = {!! json_encode($initialRows) !!};
     const $container = $('#mutation-detail-cards');
@@ -302,14 +420,16 @@
 
         const cardHtml = `
             <div class="mp-detail-card">
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-                    <span style="font-size:13px; font-weight:700; color:#92400e;">Baris #<span class="row-index">${idx + 1}</span></span>
-                    <button type="button" class="mp-btn-remove btn-remove-row" title="Hapus baris"><i class="fa fa-trash"></i></button>
+                <div class="mp-detail-head">
+                    <span class="mp-row-badge">Baris #<span class="row-index">${idx + 1}</span></span>
+                    <button type="button" class="mp-btn-remove btn-remove-row" title="Hapus baris">
+                        <i class="fa fa-trash"></i> Hapus
+                    </button>
                 </div>
-                <div class="mp-grid-2">
+                <div class="mp-grid-2 mp-grid-2--stack-xs">
                     <div class="mp-group">
                         <label class="mp-label">Kode COA</label>
-                        <input type="text" class="mp-input row-number" value="${escapeHtml(codeVal)}" readonly>
+                        <input type="text" class="mp-input row-number" value="${escapeHtml(codeVal)}" placeholder="Otomatis" readonly>
                     </div>
                     <div class="mp-group">
                         <label class="mp-label">Akun COA *</label>
@@ -323,17 +443,17 @@
                     <input type="text" name="details[${idx}][description]" class="mp-input row-desc"
                         placeholder="Keterangan baris" value="${escapeHtml(data.description || '')}">
                 </div>
-                <div class="mp-grid-2" style="margin-bottom:0;">
+                <div class="mp-grid-2 mp-grid-2--stack-xs" style="margin-bottom:0;">
                     <div class="mp-group" style="margin-bottom:0;">
                         <label class="mp-label">Debit (Rp)</label>
                         <input type="text" name="details[${idx}][debit]" class="mp-input row-debit"
-                            style="text-align:right;" inputmode="numeric" pattern="[0-9.]*"
+                            style="text-align:right; font-weight:700;" inputmode="numeric" pattern="[0-9.]*"
                             value="${escapeHtml(formatDot(data.debit ?? 0))}">
                     </div>
                     <div class="mp-group" style="margin-bottom:0;">
                         <label class="mp-label">Credit (Rp)</label>
                         <input type="text" name="details[${idx}][credit]" class="mp-input row-credit"
-                            style="text-align:right;" inputmode="numeric" pattern="[0-9.]*"
+                            style="text-align:right; font-weight:700;" inputmode="numeric" pattern="[0-9.]*"
                             value="${escapeHtml(formatDot(data.credit ?? 0))}">
                     </div>
                 </div>
@@ -342,6 +462,7 @@
 
         $container.append(cardHtml);
         recalcTotals();
+        return $container.find('.mp-detail-card').last();
     }
 
     function reindexCards() {
@@ -357,27 +478,37 @@
     function recalcTotals() {
         let totalDebit = 0;
         let totalCredit = 0;
+        const $cards = $container.find('.mp-detail-card');
 
-        $container.find('.mp-detail-card').each(function () {
+        $cards.each(function () {
             totalDebit += toInt($(this).find('.row-debit').val());
             totalCredit += toInt($(this).find('.row-credit').val());
         });
 
         $('#totaldebit').val(formatDot(totalDebit));
         $('#totalcredit').val(formatDot(totalCredit));
+        $('#form-row-count').text($cards.length);
 
         const diff = Math.abs(totalDebit - totalCredit);
         const $ind = $('#balance-indicator');
+        const $stickyBal = $('#form-sticky-balance');
+
         if (totalDebit === 0 && totalCredit === 0) {
             $ind.attr('style', 'background:#f1f5f9; color:#64748b;').text('Selisih: Rp0');
+            $stickyBal.text('Selisih: Rp0');
         } else if (diff === 0) {
-            $ind.attr('style', 'background:#d1fae5; color:#065f46;').text('Balanced');
+            $ind.attr('style', 'background:#d1fae5; color:#065f46;').text('Balanced (' + formatRp(totalDebit) + ')');
+            $stickyBal.text('Balanced (' + formatRp(totalDebit) + ')');
         } else {
-            $ind.attr('style', 'background:#fee2e2; color:#dc2626;').text('Selisih: Rp' + formatDot(diff));
+            $ind.attr('style', 'background:#fee2e2; color:#dc2626;').text('Selisih: ' + formatRp(diff));
+            $stickyBal.text('Selisih: ' + formatRp(diff));
         }
     }
 
-    $('#btn-add-row').on('click', function () { addDetailCard({ debit: 0, credit: 0 }); });
+    $('#btn-add-row-top, #btn-add-row-sticky').on('click', function () {
+        const $newCard = addDetailCard({ debit: 0, credit: 0 });
+        $newCard.find('.row-coa-display').focus();
+    });
 
     $container.on('input', '.row-debit, .row-credit', function () {
         $(this).removeClass('is-invalid-field');

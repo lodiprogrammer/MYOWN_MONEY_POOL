@@ -23,11 +23,12 @@
             color: #1e293b;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
         }
 
         .mp-page {
             min-height: 100vh;
-            padding-bottom: 88px;
+            padding-bottom: 92px;
         }
 
         .mp-page--auth {
@@ -51,6 +52,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            min-width: 0;
         }
 
         .mp-hero-inner--narrow {
@@ -73,6 +75,13 @@
             font-weight: 700;
             font-size: 16px;
             text-decoration: none;
+            min-width: 0;
+        }
+
+        .mp-back-link span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .mp-back-link:hover {
@@ -89,6 +98,7 @@
             text-transform: uppercase;
             letter-spacing: 0.04em;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .mp-badge-group--hero {
@@ -100,13 +110,14 @@
             color: #065f46;
             font-size: 12px;
             font-weight: 800;
-            padding: 6px 12px;
+            padding: 7px 12px;
             border-radius: 14px;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .mp-logo-box {
@@ -139,7 +150,8 @@
         .mp-main {
             max-width: 1120px;
             margin: 14px auto 0;
-            padding: 0 14px;
+            padding: 0 16px;
+            width: 100%;
         }
 
         .mp-main--narrow {
@@ -155,9 +167,10 @@
             background: #ffffff;
             border: 1px solid #e7e5e4;
             border-radius: 16px;
-            padding: 16px;
-            margin-bottom: 12px;
+            padding: 18px 16px;
+            margin-bottom: 14px;
             box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+            min-width: 0;
         }
 
         .mp-card-head {
@@ -166,7 +179,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            margin-bottom: 10px;
+            margin-bottom: 14px;
+            min-width: 0;
         }
 
         .mp-card-title {
@@ -174,16 +188,26 @@
             font-size: 16px;
             font-weight: 700;
             color: #1e293b;
+            line-height: 1.3;
         }
 
         .mp-grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        @media (max-width: 479px) {
+            .mp-grid-2--stack-xs {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
         }
 
         .mp-group {
-            margin-bottom: 12px;
+            margin-bottom: 14px;
+            min-width: 0;
         }
 
         .mp-label {
@@ -191,24 +215,40 @@
             font-size: 12px;
             font-weight: 700;
             color: #475569;
-            margin-bottom: 4px;
+            margin-bottom: 6px;
+            line-height: 1.35;
         }
 
         /* Minimal 16px di mobile biar Safari iPhone 12 tidak auto-zoom */
         .mp-input,
         .mp-control {
+            display: block;
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             border: 1.5px solid #e2e8f0;
             border-radius: 12px;
-            padding: 10px 12px;
+            padding: 11px 14px;
             font-size: 16px;
-            line-height: 1.35;
+            line-height: 1.4;
             color: #1e293b;
             background: #ffffff;
             outline: none;
         }
 
+        input[type="date"].mp-input {
+            -webkit-appearance: none;
+            appearance: none;
+            min-height: 46px;
+        }
+
+        textarea.mp-input {
+            resize: vertical;
+            min-height: 68px;
+        }
+
         .mp-control {
+            display: inline-block;
             width: auto;
             border-color: #d97706;
             border-radius: 10px;
@@ -353,7 +393,7 @@
             margin: 0 auto;
             background: #ffffff;
             border-radius: 24px 24px 0 0;
-            padding: 14px 18px 24px;
+            padding: 14px 18px 28px;
             z-index: 1070;
             transform: translateY(100%);
             transition: transform 0.25s ease;

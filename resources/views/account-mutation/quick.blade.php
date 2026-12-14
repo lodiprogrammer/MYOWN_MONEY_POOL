@@ -2,6 +2,10 @@
 
 @section('style')
 <style>
+    .mp-page {
+        padding-bottom: 150px;
+    }
+
     .mp-segment {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -9,13 +13,13 @@
         background: #f5f5f4;
         padding: 4px;
         border-radius: 14px;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
     }
 
     .mp-seg-btn {
         border: 0;
         border-radius: 11px;
-        padding: 9px 12px;
+        padding: 10px 12px;
         font-size: 14px;
         font-weight: 700;
         background: transparent;
@@ -44,8 +48,9 @@
         background: #fafaf9;
         border: 1px solid #e7e5e4;
         border-radius: 14px;
-        padding: 12px;
-        margin-bottom: 10px;
+        padding: 14px;
+        margin-bottom: 12px;
+        min-width: 0;
     }
 
     .mp-item-head {
@@ -53,7 +58,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
     }
 
     .mp-item-badge {
@@ -61,7 +66,7 @@
         font-weight: 800;
         color: #92400e;
         background: #fef3c7;
-        padding: 3px 9px;
+        padding: 4px 10px;
         border-radius: 999px;
     }
 
@@ -70,34 +75,38 @@
         background: #fef2f2;
         color: #dc2626;
         border-radius: 10px;
-        padding: 5px 9px;
+        padding: 6px 10px;
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
     }
 
-    /* Sticky bar agar icon/tombol tambah baris ngikutin saat di-scroll */
-    .mp-sticky-add-wrap {
-        position: sticky;
-        bottom: 74px;
-        z-index: 40;
+    /* Fixed bar di atas bottom nav supaya selalu ngikut saat di-scroll */
+    .mp-fixed-add-bar {
+        position: fixed;
+        left: 14px;
+        right: 14px;
+        bottom: 72px;
+        max-width: 732px;
+        margin: 0 auto;
+        z-index: 1045;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        background: rgba(255, 251, 235, 0.96);
-        backdrop-filter: blur(6px);
+        background: rgba(255, 251, 235, 0.97);
+        backdrop-filter: blur(8px);
         border: 1px solid #fcd34d;
         border-radius: 14px;
         padding: 9px 12px;
-        margin-top: 8px;
-        box-shadow: 0 6px 16px rgba(180, 83, 9, 0.14);
+        box-shadow: 0 8px 20px rgba(180, 83, 9, 0.18);
     }
 
     .mp-total-preview {
         font-size: 12px;
         font-weight: 700;
         color: #78350f;
+        min-width: 0;
     }
 
     .mp-total-preview strong {
@@ -105,6 +114,7 @@
         font-size: 15px;
         font-weight: 800;
         color: #0f172a;
+        margin-top: 1px;
     }
 
     .mp-btn-sticky-add {
@@ -121,6 +131,7 @@
         cursor: pointer;
         box-shadow: 0 3px 10px rgba(217, 119, 6, 0.25);
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .mp-btn-sticky-add:active {
@@ -153,7 +164,7 @@
         background: #ffffff;
         border: 0;
         border-bottom: 1px solid #f1f5f9;
-        padding: 11px 10px;
+        padding: 12px 10px;
         font-size: 15px;
         color: #1e293b;
         cursor: pointer;
@@ -211,7 +222,6 @@
             @csrf
             <input type="hidden" name="entry_type" id="entry_type" value="{{ $oldEntryType }}">
 
-            {{-- 1. Pemilihan Akun & Tanggal (1x saja untuk semua item) --}}
             <section class="mp-card">
                 <div class="mp-card-head">
                     <h2 class="mp-card-title">Akun &amp; Tanggal</h2>
@@ -229,7 +239,7 @@
                     </button>
                 </div>
 
-                <div class="mp-grid-2">
+                <div class="mp-grid-2 mp-grid-2--stack-xs">
                     <div class="mp-group" id="group-category">
                         <label for="quick-category-display" class="mp-label" id="label-category">Akun Pengeluaran *</label>
                         <input type="text"
@@ -259,7 +269,7 @@
                     </div>
                 </div>
 
-                <div class="mp-grid-2" style="margin-bottom:0;">
+                <div class="mp-grid-2 mp-grid-2--stack-xs" style="margin-bottom:0;">
                     <div class="mp-group" id="group-date" style="margin-bottom:0;">
                         <label for="quick-date" class="mp-label">Tanggal *</label>
                         <input type="date"
@@ -281,7 +291,6 @@
                 </div>
             </section>
 
-            {{-- 2. Daftar Item Nominal & Ket/Note (Bisa tambah baris + sticky button) --}}
             <section class="mp-card">
                 <div class="mp-card-head">
                     <div>
@@ -294,18 +303,18 @@
                 </div>
 
                 <div id="quick-items-container"></div>
-
-                <div class="mp-sticky-add-wrap">
-                    <div class="mp-total-preview">
-                        <span>Total (<span id="quick-item-count">1</span> item)</span>
-                        <strong id="quick-total-display">Rp0</strong>
-                    </div>
-                    <button type="button" class="mp-btn-sticky-add" id="btn-add-quick-item-sticky">
-                        <i class="fa fa-plus-circle"></i>
-                        <span>Tambah Baris</span>
-                    </button>
-                </div>
             </section>
+
+            <div class="mp-fixed-add-bar">
+                <div class="mp-total-preview">
+                    <span>Total (<span id="quick-item-count">1</span> item)</span>
+                    <strong id="quick-total-display">Rp0</strong>
+                </div>
+                <button type="button" class="mp-btn-sticky-add" id="btn-add-quick-item-sticky">
+                    <i class="fa fa-plus-circle"></i>
+                    <span>Tambah Baris</span>
+                </button>
+            </div>
 
             <section class="mp-card">
                 <button type="submit" class="mp-btn-submit">
@@ -343,6 +352,7 @@
     const OLD_ASSET_ID = {!! json_encode($oldAssetId) !!};
     const OLD_ITEMS = {!! json_encode($oldItems) !!};
     const FLASH_STATUS = {!! json_encode($flashStatus) !!};
+    const DASHBOARD_URL = {!! json_encode(route('dashboard')) !!};
 
     const $typeInput = $('#entry_type');
     const $catSelect = $('#quick-category-id');
@@ -391,7 +401,7 @@
                         <i class="fa fa-trash"></i> Hapus
                     </button>
                 </div>
-                <div class="mp-grid-2" style="margin-bottom:0;">
+                <div class="mp-grid-2 mp-grid-2--stack-xs" style="margin-bottom:0;">
                     <div class="mp-group" style="margin-bottom:0;">
                         <label class="mp-label">Nominal (Rp) *</label>
                         <input type="text"
@@ -502,6 +512,57 @@
         }, 220);
     }
 
+    function resetItemsForNextEntry() {
+        $itemsContainer.empty();
+        addQuickItemCard({ amount: '', description: '' });
+        $('#quick-note').val('');
+        recalcQuickTotal();
+        const $firstAmt = $itemsContainer.find('.q-item-amount').first();
+        if ($firstAmt.length) {
+            $firstAmt.focus();
+        }
+    }
+
+    function showNextActionChoice(message) {
+        if (typeof Swal === 'undefined') {
+            if (window.confirm((message || 'Berhasil tersimpan.') + '\n\nKlik OK untuk input lagi, atau Cancel untuk ke Dashboard.')) {
+                resetItemsForNextEntry();
+            } else {
+                window.location.href = DASHBOARD_URL;
+            }
+            return;
+        }
+
+        Swal.fire({
+            title: 'Berhasil Tersimpan',
+            text: message || 'Mutasi cepat berhasil disimpan.',
+            icon: 'success',
+            confirmButtonText: 'OK',
+            confirmButtonColor: '#d97706',
+            timer: 1400,
+            timerProgressBar: true,
+            showConfirmButton: true
+        }).then(function () {
+            return Swal.fire({
+                title: 'Lanjut apa nih?',
+                text: 'Apakah mau input lagi atau ke Dashboard?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa fa-plus"></i> Input Lagi',
+                cancelButtonText: '<i class="fa fa-home"></i> Ke Dashboard',
+                confirmButtonColor: '#d97706',
+                cancelButtonColor: '#059669',
+                allowOutsideClick: false
+            });
+        }).then(function (choice) {
+            if (choice && choice.isConfirmed) {
+                resetItemsForNextEntry();
+            } else {
+                window.location.href = DASHBOARD_URL;
+            }
+        });
+    }
+
     $('#btn-seg-expense').on('click', function () { applyType('expense', false); });
     $('#btn-seg-income').on('click', function () { applyType('income', false); });
     $catDisplay.on('click', function () { openPicker('category'); });
@@ -555,6 +616,7 @@
     });
 
     $('#quick-mutation-form').on('submit', function (e) {
+        e.preventDefault();
         $('.mp-input').removeClass('is-invalid-field');
 
         const catId = String($catSelect.val() || '').trim();
@@ -562,19 +624,16 @@
         const dateVal = String($dateInput.val() || '').trim();
 
         if (!catId) {
-            e.preventDefault();
             $catDisplay.addClass('is-invalid-field').focus();
             warn('Akun kategori wajib dipilih terlebih dahulu.', 'Akun Belum Dipilih');
             return;
         }
         if (!assetId) {
-            e.preventDefault();
             $assetDisplay.addClass('is-invalid-field').focus();
             warn('Akun aset (Kas / Pool) wajib dipilih terlebih dahulu.', 'Akun Aset Belum Dipilih');
             return;
         }
         if (!dateVal) {
-            e.preventDefault();
             $dateInput.addClass('is-invalid-field').focus();
             warn('Tanggal transaksi wajib diisi.', 'Tanggal Kosong');
             return;
@@ -612,20 +671,60 @@
         });
 
         if (hasInvalidRow) {
-            e.preventDefault();
             if ($firstInvalidEl) $firstInvalidEl.focus();
             warn(invalidMessage, 'Data Item Belum Lengkap');
             return;
         }
 
         if (grandTotal <= 0) {
-            e.preventDefault();
             warn('Total nominal transaksi harus lebih dari Rp0.', 'Nominal Kosong');
             return;
         }
 
-        $itemsContainer.find('.q-item-amount').each(function () {
-            $(this).val(String(toAmountInt($(this).val())));
+        const $form = $(this);
+        const $submitBtn = $form.find('button[type="submit"]');
+        const originalBtnHtml = $submitBtn.html();
+
+        const serializedParts = [];
+        serializedParts.push('_token=' + encodeURIComponent($form.find('input[name="_token"]').val() || ''));
+        serializedParts.push('entry_type=' + encodeURIComponent($typeInput.val() || 'expense'));
+        serializedParts.push('category_coa_id=' + encodeURIComponent(catId));
+        serializedParts.push('asset_coa_id=' + encodeURIComponent(assetId));
+        serializedParts.push('date=' + encodeURIComponent(dateVal));
+        serializedParts.push('note=' + encodeURIComponent(String($('#quick-note').val() || '').trim()));
+
+        $itemsContainer.find('.mp-item-card').each(function (idx) {
+            const $c = $(this);
+            const amt = toAmountInt($c.find('.q-item-amount').val());
+            const desc = String($c.find('.q-item-desc').val() || '').trim();
+            serializedParts.push(`items[${idx}][amount]=` + encodeURIComponent(String(amt)));
+            serializedParts.push(`items[${idx}][description]=` + encodeURIComponent(desc));
+        });
+
+        $submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') || ''
+            },
+            data: serializedParts.join('&'),
+            success: function (res) {
+                $submitBtn.prop('disabled', false).html(originalBtnHtml);
+                showNextActionChoice((res && res.message) || 'Transaksi cepat berhasil disimpan & diposting ke jurnal.');
+            },
+            error: function (xhr) {
+                $submitBtn.prop('disabled', false).html(originalBtnHtml);
+                let errMsg = 'Gagal menyimpan mutasi cepat.';
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.message) {
+                    errMsg = xhr.responseJSON.message;
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errMsg = xhr.responseJSON.message;
+                }
+                warn(errMsg, 'Gagal Menyimpan');
+            }
         });
     });
 

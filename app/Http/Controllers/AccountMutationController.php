@@ -186,7 +186,7 @@ class AccountMutationController extends Controller
         ]);
     }
 
-    public function storeQuick(Request $request): RedirectResponse
+    public function storeQuick(Request $request): JsonResponse|RedirectResponse
     {
         $rawItems = $request->input('items');
 
@@ -235,7 +235,7 @@ class AccountMutationController extends Controller
                 'category_coa_id.required' => 'Kategori akun wajib dipilih.',
                 'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
                 'items.*.amount.min' => 'Nominal pada setiap baris harus lebih dari Rp0.',
-                'items.*.description.required' => 'Keterangan / note pada setiap baris wajib diisi.',
+                'items.*.description.required' => 'Ket / note pada setiap baris wajib diisi.',
             ]);
         } else {
             $rawAmount = preg_replace('/\D/', '', (string) $request->input('amount', '0'));
@@ -267,7 +267,7 @@ class AccountMutationController extends Controller
                 'note' => ['nullable', 'string', 'max:1000'],
             ], [
                 'amount.min' => 'Nominal transaksi harus lebih dari Rp0.',
-                'description.required' => 'Keterangan transaksi wajib diisi.',
+                'description.required' => 'Keterangan transaksi ("What was it for?") wajib diisi.',
                 'category_coa_id.required' => 'Kategori akun wajib dipilih.',
                 'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
             ]);
@@ -302,12 +302,12 @@ class AccountMutationController extends Controller
 
         $items = $validated['items'];
         $totalAmt = (int) collect($items)->sum('amount');
-        $masterNote = trim((string) ($validated['note'] ?? ''));
-        if ($masterNote === '') {
-            $masterNote = count($items) === 1
+        $note = trim((string) ($validated['note'] ?? ''));
+        $masterNote = $note !== ''
+            ? $note
+            : (count($items) === 1
                 ? $items[0]['description']
-                : collect($items)->pluck('description')->implode(' | ');
-        }
+                : collect($items)->pluck('description')->implode(' | '));
 
         $detailRows = [];
         if ($validated['entry_type'] === 'expense') {
@@ -354,7 +354,9 @@ class AccountMutationController extends Controller
             }
         }
 
-        DB::transaction(function () use ($validated, $masterNote, $totalAmt, $detailRows) {
+        $mutation = null;
+
+        DB::transaction(function () use ($validated, $masterNote, $totalAmt, $detailRows, &$mutation) {
             $userId = Auth::id();
             $voucherNumber = $this->generateVoucherNumber($validated['date']);
 
@@ -376,8 +378,19 @@ class AccountMutationController extends Controller
             $this->syncJournalEntries($mutation, $detailRows, $userId);
         });
 
+        $successMessage = 'Transaksi cepat berhasil disimpan & diposting ke jurnal.';
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $successMessage,
+                'voucher_number' => optional($mutation)->voucher_number,
+                'dashboard_url' => route('dashboard'),
+            ]);
+        }
+
         return redirect()->route('account-mutation.quick')
-            ->with('status', 'Transaksi cepat berhasil disimpan & diposting ke jurnal.');
+            ->with('status', $successMessage);
     }
 
     public function create(): View

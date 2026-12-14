@@ -6,6 +6,101 @@
 
 @section('style')
 <style>
+    .mp-donut-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 6px;
+}
+
+@media (min-width: 540px) {
+    .mp-donut-layout {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+    }
+}
+
+.mp-donut-chart-box {
+    width: 100%;
+    max-width: 240px;
+    flex-shrink: 0;
+    margin: 0 auto;
+}
+
+@media (min-width: 540px) {
+    .mp-donut-chart-box {
+        width: 220px;
+        margin: 0;
+    }
+}
+
+.mp-donut-legend {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mp-legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #fafaf9;
+    border: 1px solid #f1f5f9;
+    min-width: 0;
+}
+
+.mp-legend-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mp-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.mp-legend-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mp-legend-right {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.mp-legend-pct {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.mp-legend-amt {
+    font-size: 11px;
+    font-weight: 700;
+    color: #92400e;
+}
     .mp-kpi-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -495,7 +590,10 @@
                 </form>
             </div>
 
-            <div id="doughnutChart" style="min-height: 270px;"></div>
+            <div class="mp-donut-layout">
+    <div id="doughnutChart" class="mp-donut-chart-box"></div>
+    <div id="doughnutCustomLegend" class="mp-donut-legend"></div>
+</div>
 
             <div class="mp-section-sub">
                 <span>Latest Expense Activity</span>
@@ -582,47 +680,119 @@
 
     let activeSort = 'amount_desc';
 
-    const donutEl = document.querySelector('#doughnutChart');
-    if (donutEl && typeof ApexCharts !== 'undefined') {
-        const cleanedSeries = (Array.isArray(DONUT_SERIES) ? DONUT_SERIES : []).map(function (v) {
-            return Math.max(0, Number(v) || 0);
-        });
-        const totalSum = cleanedSeries.reduce(function (a, b) { return a + b; }, 0);
+    const DONUT_COLORS = ['#d97706', '#10b981', '#ea580c', '#f59e0b', '#059669', '#b45309', '#78716c'];
 
-        const donutChart = new ApexCharts(donutEl, {
-            series: totalSum > 0 ? cleanedSeries : [1],
-            labels: totalSum > 0
-                ? (Array.isArray(DONUT_LABELS) && DONUT_LABELS.length ? DONUT_LABELS : ['Data'])
-                : ['Belum ada data'],
-            chart: { type: 'donut', height: 270 },
-            colors: ['#d97706', '#10b981', '#ea580c', '#f59e0b', '#059669', '#b45309'],
-            plotOptions: {
-                pie: {
-                    donut: {
-                        size: '64%',
-                        labels: {
+function renderCustomDonutLegend(labels, series, totalSum) {
+    const $leg = $('#doughnutCustomLegend');
+    if (!$leg.length) return;
+
+    if (totalSum <= 0) {
+        $leg.html(
+            '<div class="mp-legend-row">'
+            + '<div class="mp-legend-left"><span class="mp-legend-dot" style="background:#cbd5e1;"></span><span class="mp-legend-name">Belum ada data</span></div>'
+            + '<div class="mp-legend-right"><span class="mp-legend-pct">0%</span><span class="mp-legend-amt">Rp0</span></div>'
+            + '</div>'
+        );
+        return;
+    }
+
+    const html = labels.map(function (lbl, idx) {
+        const val = Math.max(0, Number(series[idx]) || 0);
+        const pct = ((val / totalSum) * 100).toFixed(0);
+        const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+
+        return '<div class="mp-legend-row">'
+            + '<div class="mp-legend-left">'
+            + '  <span class="mp-legend-dot" style="background:' + color + ';"></span>'
+            + '  <span class="mp-legend-name" title="' + escapeHtml(lbl) + '">' + escapeHtml(lbl) + '</span>'
+            + '</div>'
+            + '<div class="mp-legend-right">'
+            + '  <span class="mp-legend-pct">' + pct + '%</span>'
+            + '  <span class="mp-legend-amt">' + formatRp(val) + '</span>'
+            + '</div>'
+            + '</div>';
+    }).join('');
+
+    $leg.html(html);
+}
+
+const donutEl = document.querySelector('#doughnutChart');
+if (donutEl && typeof ApexCharts !== 'undefined') {
+    const cleanedSeries = (Array.isArray(DONUT_SERIES) ? DONUT_SERIES : []).map(function (v) {
+        return Math.max(0, Number(v) || 0);
+    });
+    const cleanedLabels = (Array.isArray(DONUT_LABELS) && DONUT_LABELS.length === cleanedSeries.length)
+        ? DONUT_LABELS
+        : cleanedSeries.map(function (_, i) { return 'Kategori ' + (i + 1); });
+
+    const totalSum = cleanedSeries.reduce(function (a, b) { return a + b; }, 0);
+    renderCustomDonutLegend(cleanedLabels, cleanedSeries, totalSum);
+
+    const donutChart = new ApexCharts(donutEl, {
+        series: totalSum > 0 ? cleanedSeries : [1],
+        labels: totalSum > 0 ? cleanedLabels : ['Belum ada data'],
+        chart: {
+            type: 'donut',
+            height: 220
+        },
+        colors: DONUT_COLORS,
+        stroke: {
+            width: 3,
+            colors: ['#ffffff']
+        },
+        plotOptions: {
+            pie: {
+                donut: {
+                    size: '68%',
+                    labels: {
+                        show: true,
+                        name: {
                             show: true,
-                            total: {
-                                show: true,
-                                label: 'Total',
-                                color: '#64748b',
-                                formatter: function () { return formatRp(totalSum); }
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#64748b',
+                            offsetY: 18
+                        },
+                        value: {
+                            show: true,
+                            fontSize: '16px',
+                            fontWeight: 800,
+                            color: '#0f172a',
+                            offsetY: -12,
+                            formatter: function (val) {
+                                return totalSum > 0 ? formatRp(val) : 'Rp0';
+                            }
+                        },
+                        total: {
+                            show: true,
+                            label: 'Total',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#64748b',
+                            formatter: function () {
+                                return totalSum > 0 ? formatRp(totalSum) : 'Rp0';
                             }
                         }
                     }
                 }
-            },
-            dataLabels: {
-                enabled: totalSum > 0,
-                formatter: function (val) { return (Number(val) || 0).toFixed(1) + '%'; }
-            },
-            tooltip: {
-                y: { formatter: function (val) { return totalSum > 0 ? formatRp(val) : 'Rp0'; } }
-            },
-            legend: { position: 'bottom', fontSize: '12px', labels: { colors: '#334155' } }
-        });
-        donutChart.render();
-    }
+            }
+        },
+        dataLabels: {
+            enabled: false
+        },
+        legend: {
+            show: false
+        },
+        tooltip: {
+            y: {
+                formatter: function (val) {
+                    return totalSum > 0 ? formatRp(val) : 'Rp0';
+                }
+            }
+        }
+    });
+    donutChart.render();
+}
 
     function renderExpenseDetailList() {
         const query = String($('#expenseSearchInput').val() || '').trim().toLowerCase();
