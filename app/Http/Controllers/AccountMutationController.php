@@ -188,39 +188,97 @@ class AccountMutationController extends Controller
 
     public function storeQuick(Request $request): RedirectResponse
     {
-        $rawAmount = preg_replace('/\D/', '', (string) $request->input('amount', '0'));
-        $amount = (int) ($rawAmount !== '' ? $rawAmount : 0);
+        $rawItems = $request->input('items');
 
-        $request->merge([
-            'amount' => $amount,
-        ]);
+        if (is_array($rawItems) && count($rawItems) > 0) {
+            $normalizedItems = [];
+            $totalAmount = 0;
 
-        $validated = $request->validate([
-            'entry_type' => ['required', Rule::in(['expense', 'income'])],
-            'amount' => ['required', 'integer', 'min:1'],
-            'description' => ['required', 'string', 'max:255'],
-            'category_coa_id' => [
-                'required',
-                'integer',
-                Rule::exists('coas', 'id')->where(function ($q) {
-                    $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
-                }),
-            ],
-            'asset_coa_id' => [
-                'required',
-                'integer',
-                Rule::exists('coas', 'id')->where(function ($q) {
-                    $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
-                }),
-            ],
-            'date' => ['required', 'date'],
-            'note' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'amount.min' => 'Nominal transaksi harus lebih dari Rp0.',
-            'description.required' => 'Keterangan transaksi ("What was it for?") wajib diisi.',
-            'category_coa_id.required' => 'Kategori akun wajib dipilih.',
-            'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
-        ]);
+            foreach ($rawItems as $row) {
+                $amt = (int) (preg_replace('/\D/', '', (string) ($row['amount'] ?? '0')) ?: 0);
+                $desc = trim((string) ($row['description'] ?? ''));
+                $normalizedItems[] = [
+                    'amount' => $amt,
+                    'description' => $desc,
+                ];
+                $totalAmount += $amt;
+            }
+
+            $request->merge([
+                'items' => $normalizedItems,
+                'amount' => $totalAmount,
+                'description' => $normalizedItems[0]['description'] ?? '',
+            ]);
+
+            $validated = $request->validate([
+                'entry_type' => ['required', Rule::in(['expense', 'income'])],
+                'category_coa_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('coas', 'id')->where(function ($q) {
+                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                    }),
+                ],
+                'asset_coa_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('coas', 'id')->where(function ($q) {
+                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                    }),
+                ],
+                'date' => ['required', 'date'],
+                'note' => ['nullable', 'string', 'max:1000'],
+                'items' => ['required', 'array', 'min:1'],
+                'items.*.amount' => ['required', 'integer', 'min:1'],
+                'items.*.description' => ['required', 'string', 'max:255'],
+            ], [
+                'category_coa_id.required' => 'Kategori akun wajib dipilih.',
+                'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
+                'items.*.amount.min' => 'Nominal pada setiap baris harus lebih dari Rp0.',
+                'items.*.description.required' => 'Keterangan / note pada setiap baris wajib diisi.',
+            ]);
+        } else {
+            $rawAmount = preg_replace('/\D/', '', (string) $request->input('amount', '0'));
+            $amount = (int) ($rawAmount !== '' ? $rawAmount : 0);
+
+            $request->merge([
+                'amount' => $amount,
+            ]);
+
+            $validated = $request->validate([
+                'entry_type' => ['required', Rule::in(['expense', 'income'])],
+                'amount' => ['required', 'integer', 'min:1'],
+                'description' => ['required', 'string', 'max:255'],
+                'category_coa_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('coas', 'id')->where(function ($q) {
+                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                    }),
+                ],
+                'asset_coa_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('coas', 'id')->where(function ($q) {
+                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                    }),
+                ],
+                'date' => ['required', 'date'],
+                'note' => ['nullable', 'string', 'max:1000'],
+            ], [
+                'amount.min' => 'Nominal transaksi harus lebih dari Rp0.',
+                'description.required' => 'Keterangan transaksi wajib diisi.',
+                'category_coa_id.required' => 'Kategori akun wajib dipilih.',
+                'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
+            ]);
+
+            $validated['items'] = [
+                [
+                    'amount' => (int) $validated['amount'],
+                    'description' => trim((string) $validated['description']),
+                ],
+            ];
+        }
 
         $coaMap = Coa::forGroup(self::DEFAULT_GROUP_ID)
             ->whereIn('id', [(int) $validated['asset_coa_id'], (int) $validated['category_coa_id']])
@@ -242,52 +300,61 @@ class AccountMutationController extends Controller
             ]);
         }
 
-        $desc = trim((string) $validated['description']);
-        $note = trim((string) ($validated['note'] ?? ''));
-        $masterNote = $note !== '' ? $note : $desc;
-        $amt = (int) $validated['amount'];
-
-        if ($validated['entry_type'] === 'expense') {
-            $detailRows = [
-                [
-                    'coa_id' => $categoryCoa->id,
-                    'account_number' => $categoryCoa->number,
-                    'account_name' => $categoryCoa->name,
-                    'description' => $desc,
-                    'debit' => $amt,
-                    'credit' => 0,
-                ],
-                [
-                    'coa_id' => $assetCoa->id,
-                    'account_number' => $assetCoa->number,
-                    'account_name' => $assetCoa->name,
-                    'description' => $desc,
-                    'debit' => 0,
-                    'credit' => $amt,
-                ],
-            ];
-        } else {
-            $detailRows = [
-                [
-                    'coa_id' => $assetCoa->id,
-                    'account_number' => $assetCoa->number,
-                    'account_name' => $assetCoa->name,
-                    'description' => $desc,
-                    'debit' => $amt,
-                    'credit' => 0,
-                ],
-                [
-                    'coa_id' => $categoryCoa->id,
-                    'account_number' => $categoryCoa->number,
-                    'account_name' => $categoryCoa->name,
-                    'description' => $desc,
-                    'debit' => 0,
-                    'credit' => $amt,
-                ],
-            ];
+        $items = $validated['items'];
+        $totalAmt = (int) collect($items)->sum('amount');
+        $masterNote = trim((string) ($validated['note'] ?? ''));
+        if ($masterNote === '') {
+            $masterNote = count($items) === 1
+                ? $items[0]['description']
+                : collect($items)->pluck('description')->implode(' | ');
         }
 
-        DB::transaction(function () use ($validated, $masterNote, $amt, $detailRows) {
+        $detailRows = [];
+        if ($validated['entry_type'] === 'expense') {
+            foreach ($items as $it) {
+                $amt = (int) $it['amount'];
+                $desc = (string) $it['description'];
+                $detailRows[] = [
+                    'coa_id' => $categoryCoa->id,
+                    'account_number' => $categoryCoa->number,
+                    'account_name' => $categoryCoa->name,
+                    'description' => $desc,
+                    'debit' => $amt,
+                    'credit' => 0,
+                ];
+                $detailRows[] = [
+                    'coa_id' => $assetCoa->id,
+                    'account_number' => $assetCoa->number,
+                    'account_name' => $assetCoa->name,
+                    'description' => $desc,
+                    'debit' => 0,
+                    'credit' => $amt,
+                ];
+            }
+        } else {
+            foreach ($items as $it) {
+                $amt = (int) $it['amount'];
+                $desc = (string) $it['description'];
+                $detailRows[] = [
+                    'coa_id' => $assetCoa->id,
+                    'account_number' => $assetCoa->number,
+                    'account_name' => $assetCoa->name,
+                    'description' => $desc,
+                    'debit' => $amt,
+                    'credit' => 0,
+                ];
+                $detailRows[] = [
+                    'coa_id' => $categoryCoa->id,
+                    'account_number' => $categoryCoa->number,
+                    'account_name' => $categoryCoa->name,
+                    'description' => $desc,
+                    'debit' => 0,
+                    'credit' => $amt,
+                ];
+            }
+        }
+
+        DB::transaction(function () use ($validated, $masterNote, $totalAmt, $detailRows) {
             $userId = Auth::id();
             $voucherNumber = $this->generateVoucherNumber($validated['date']);
 
@@ -296,7 +363,7 @@ class AccountMutationController extends Controller
                 'voucher_number' => $voucherNumber,
                 'date' => $validated['date'],
                 'note' => $masterNote,
-                'total' => $amt,
+                'total' => $totalAmt,
                 'status' => 'posted',
                 'posted_by' => $userId,
                 'posted_at' => now(),

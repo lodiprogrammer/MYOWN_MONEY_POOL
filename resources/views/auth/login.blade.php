@@ -1,127 +1,197 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Login — MYOWN_MONEY_POOL</title>
-    <!-- Favicon Online (Tema Keuangan) -->
-    <link rel="icon" type="image/svg+xml" href="{{ asset('icon/logo.png') }}">
+@extends('layouts.director', ['isAuth' => true])
 
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="{{ asset('css/app-layout.css') }}?v={{ time() }}">
+@section('style')
+<style>
+    .mp-login-shell {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 14px;
+    }
 
-    <style>
-        .login-shell {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px 14px;
-        }
+    .mp-login-box {
+        width: 100%;
+        max-width: 400px;
+    }
 
-        .login-card {
-            width: 100%;
-            max-width: 400px;
-        }
+    .mp-pw-wrap {
+        position: relative;
+    }
 
-        .login-brand-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #e0f2fe;
-            color: #0284c7;
-            font-size: 0.78rem;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 999px;
-            margin-bottom: 10px;
-        }
+    .mp-pw-input {
+        padding-right: 44px;
+    }
 
-        .login-input {
-            border-radius: 12px !important;
-        }
+    .mp-pw-toggle {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #64748b;
+        padding: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+    }
 
-        .login-submit-btn {
-            border-radius: 12px !important;
-            padding-top: 8px;
-            padding-bottom: 8px;
-            font-weight: 600;
-        }
-    </style>
-</head>
-<body>
-    <div class="login-shell">
-        <div class="login-card">
-            <div class="soft-card mb-0">
-                <div class="soft-card-header">
-                    <div class="login-brand-badge">
-                        <i class="fa fa-wallet"></i>
-                        <span>MYOWN_MONEY_POOL</span>
+    .mp-pw-toggle:hover {
+        color: #b45309;
+    }
+
+    .mp-auth-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 4px 0 16px;
+        font-size: 13px;
+    }
+
+    .mp-remember-lbl {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #475569;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .mp-remember-lbl input[type="checkbox"] {
+        width: 17px;
+        height: 17px;
+        accent-color: #d97706;
+        cursor: pointer;
+    }
+</style>
+@endsection
+
+@section('content')
+    <div class="mp-login-shell">
+        <div class="mp-login-box">
+            @if (session('status'))
+                <div class="mp-alert-status">
+                    <i class="fa fa-check-circle"></i> {{ session('status') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="mp-alert-error">
+                    <i class="fa fa-exclamation-triangle"></i> {{ $errors->first() }}
+                </div>
+            @endif
+
+            <section class="mp-card" style="margin-bottom:0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div class="mp-logo-box">
+                            <i class="fa fa-pie-chart"></i>
+                        </div>
+                        <div>
+                            <h1 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">Masuk ke Money Pool</h1>
+                            <small style="color:#64748b; font-size:12px;">Akses grup keuangan, mutasi, dan buku besar</small>
+                        </div>
                     </div>
-                    <h6 class="font-weight-bold mb-1">Masuk ke Money Pool</h6>
-                    <small class="text-muted d-block">Akses grup keuangan, mutasi, dan buku besar</small>
+                    <span class="mp-badge-group">house1</span>
                 </div>
 
-                <div class="soft-card-body">
-                    @if ($errors->any())
-                        <div class="alert alert-danger border-0 small mb-3" style="border-radius: 12px;">
-                            <i class="fa fa-exclamation-triangle mr-1"></i>{{ $errors->first() }}
-                        </div>
-                    @endif
+                <form id="loginForm" method="POST" action="{{ route('login.store') }}" novalidate>
+                    @csrf
 
-                    <form method="POST" action="{{ route('login.store') }}">
-                        @csrf
+                    <div class="mp-group">
+                        <label for="username" class="mp-label">Username *</label>
+                        <input
+                            id="username"
+                            type="text"
+                            name="username"
+                            class="mp-input {{ $errors->has('username') ? 'is-invalid-field' : '' }}"
+                            value="{{ old('username') }}"
+                            placeholder="Masukkan username"
+                            required
+                            autofocus
+                            autocomplete="username"
+                        >
+                    </div>
 
-                        <div class="form-group">
-                            <label for="username" class="small font-weight-bold">Username</label>
-                            <input
-                                id="username"
-                                type="text"
-                                name="username"
-                                class="form-control form-control-sm login-input"
-                                value="{{ old('username') }}"
-                                placeholder="Masukkan username"
-                                required
-                                autofocus
-                                autocomplete="username"
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="password" class="small font-weight-bold">Password</label>
+                    <div class="mp-group">
+                        <label for="password" class="mp-label">Password *</label>
+                        <div class="mp-pw-wrap">
                             <input
                                 id="password"
                                 type="password"
                                 name="password"
-                                class="form-control form-control-sm login-input"
+                                class="mp-input mp-pw-input {{ $errors->has('password') ? 'is-invalid-field' : '' }}"
                                 placeholder="Masukkan password"
                                 required
                                 autocomplete="current-password"
                             >
+                            <button type="button" class="mp-pw-toggle" id="btnTogglePassword" aria-label="Tampilkan atau sembunyikan password">
+                                <i class="fa fa-eye" id="iconTogglePassword"></i>
+                            </button>
                         </div>
+                    </div>
 
-                        <div class="custom-control custom-checkbox mb-3">
+                    <div class="mp-auth-meta">
+                        <label class="mp-remember-lbl">
                             <input
                                 type="checkbox"
-                                class="custom-control-input"
                                 id="remember"
                                 name="remember"
                                 value="1"
-                                {{ old('remember') ? 'checked' : '' }}
+                                {{ old('remember', true) ? 'checked' : '' }}
                             >
-                            <label class="custom-control-label small" for="remember">Ingat saya</label>
-                        </div>
+                            <span>Ingat perangkat ini (Auto Login)</span>
+                        </label>
+                    </div>
 
-                        <button type="submit" class="btn btn-sm btn-soft-yellow btn-block login-submit-btn">
-                            <i class="fa fa-sign-in mr-1"></i>Masuk
-                        </button>
-                    </form>
-                </div>
-            </div>
+                    <button type="submit" class="mp-btn-submit">
+                        <i class="fa fa-sign-in"></i> Masuk
+                    </button>
+                </form>
+            </section>
         </div>
     </div>
-</body>
-</html>
+@endsection
+
+@section('script')
+<script>
+(function ($) {
+    const { warn } = window.mpShared;
+
+    $('#btnTogglePassword').on('click', function () {
+        const $pw = $('#password');
+        const $ico = $('#iconTogglePassword');
+        const isPass = $pw.attr('type') === 'password';
+        $pw.attr('type', isPass ? 'text' : 'password');
+        $ico.toggleClass('fa-eye', !isPass).toggleClass('fa-eye-slash', isPass);
+    });
+
+    $('#username, #password').on('input', function () {
+        $(this).removeClass('is-invalid-field');
+    });
+
+    $('#loginForm').on('submit', function (e) {
+        const $user = $('#username');
+        const $pass = $('#password');
+        $user.removeClass('is-invalid-field');
+        $pass.removeClass('is-invalid-field');
+
+        if (!String($user.val() || '').trim()) {
+            e.preventDefault();
+            $user.addClass('is-invalid-field').focus();
+            warn('Username wajib diisi.', 'Username Kosong');
+            return;
+        }
+
+        if (!String($pass.val() || '')) {
+            e.preventDefault();
+            $pass.addClass('is-invalid-field').focus();
+            warn('Password wajib diisi.', 'Password Kosong');
+        }
+    });
+})(jQuery);
+</script>
+@endsection
