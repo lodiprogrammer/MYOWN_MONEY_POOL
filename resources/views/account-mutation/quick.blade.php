@@ -1,213 +1,50 @@
 @extends('layouts.director', ['activeNav' => 'pin'])
 
-@section('style')
-<style>
-    .mp-page {
-        padding-bottom: 150px;
-    }
-
-    .mp-segment {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        background: #f5f5f4;
-        padding: 4px;
-        border-radius: 14px;
-        margin-bottom: 16px;
-    }
-
-    .mp-seg-btn {
-        border: 0;
-        border-radius: 11px;
-        padding: 10px 12px;
-        font-size: 14px;
-        font-weight: 700;
-        background: transparent;
-        color: #475569;
-        cursor: pointer;
-        transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
-    }
-
-    .mp-seg-btn:active {
-        transform: scale(0.96);
-    }
-
-    .mp-seg-btn.is-expense {
-        background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-        color: #ffffff;
-        box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
-    }
-
-    .mp-seg-btn.is-income {
-        background: #d1fae5;
-        color: #065f46;
-        box-shadow: 0 3px 10px rgba(6, 95, 70, 0.12);
-    }
-
-    .mp-item-card {
-        background: #fafaf9;
-        border: 1px solid #e7e5e4;
-        border-radius: 14px;
-        padding: 14px;
-        margin-bottom: 12px;
-        min-width: 0;
-    }
-
-    .mp-item-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 10px;
-    }
-
-    .mp-item-badge {
-        font-size: 12px;
-        font-weight: 800;
-        color: #92400e;
-        background: #fef3c7;
-        padding: 4px 10px;
-        border-radius: 999px;
-    }
-
-    .mp-btn-del-item {
-        border: 1px solid #fecaca;
-        background: #fef2f2;
-        color: #dc2626;
-        border-radius: 10px;
-        padding: 6px 10px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    /* Fixed bar di atas bottom nav supaya selalu ngikut saat di-scroll */
-    .mp-fixed-add-bar {
-        position: fixed;
-        left: 14px;
-        right: 14px;
-        bottom: 72px;
-        max-width: 732px;
-        margin: 0 auto;
-        z-index: 1045;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        background: rgba(255, 251, 235, 0.97);
-        backdrop-filter: blur(8px);
-        border: 1px solid #fcd34d;
-        border-radius: 14px;
-        padding: 9px 12px;
-        box-shadow: 0 8px 20px rgba(180, 83, 9, 0.18);
-    }
-
-    .mp-total-preview {
-        font-size: 12px;
-        font-weight: 700;
-        color: #78350f;
-        min-width: 0;
-    }
-
-    .mp-total-preview strong {
-        display: block;
-        font-size: 15px;
-        font-weight: 800;
-        color: #0f172a;
-        margin-top: 1px;
-    }
-
-    .mp-btn-sticky-add {
-        border: 0;
-        border-radius: 12px;
-        padding: 9px 14px;
-        font-size: 13px;
-        font-weight: 800;
-        background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        cursor: pointer;
-        box-shadow: 0 3px 10px rgba(217, 119, 6, 0.25);
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-
-    .mp-btn-sticky-add:active {
-        transform: scale(0.95);
-    }
-
-    .mp-link-full {
-        display: block;
-        text-align: center;
-        margin-top: 12px;
-        font-size: 13px;
-        font-weight: 700;
-        color: #b45309;
-        text-decoration: none;
-    }
-
-    .mp-link-full:hover {
-        text-decoration: underline;
-    }
-
-    .mp-coa-list {
-        overflow-y: auto;
-        margin-top: 10px;
-        max-height: 55vh;
-    }
-
-    .mp-coa-item {
-        width: 100%;
-        text-align: left;
-        background: #ffffff;
-        border: 0;
-        border-bottom: 1px solid #f1f5f9;
-        padding: 12px 10px;
-        font-size: 15px;
-        color: #1e293b;
-        cursor: pointer;
-    }
-
-    .mp-coa-item:hover,
-    .mp-coa-item:active {
-        background: #fef9c3;
-    }
-</style>
-@endsection
+@section('page_class', 'mp-page--form')
 
 @section('content')
     @php
+        $isEditQuick = isset($isEditQuick) && $isEditQuick && isset($editMutation);
         $safeExpenseCoas = isset($expenseCoas) ? $expenseCoas : [];
         $safeIncomeCoas = isset($incomeCoas) ? $incomeCoas : [];
         $safeAssetCoas = isset($assetCoas) ? $assetCoas : [];
-        $oldEntryType = old('entry_type', 'expense');
-        $oldCategoryId = old('category_coa_id', '');
-        $oldAssetId = old('asset_coa_id', '');
+
+        $oldEntryType = old('entry_type', $initialEntryType ?? 'expense');
+        $oldCategoryId = old('category_coa_id', $initialCategoryId ?? '');
+        $oldAssetId = old('asset_coa_id', $initialAssetId ?? '');
+        $oldDate = old('date', $initialDate ?? date('Y-m-d'));
+        $oldNote = old('note', $initialNote ?? '');
         $flashStatus = session('status');
 
         $oldItems = old('items');
         if (!is_array($oldItems) || count($oldItems) === 0) {
-            $oldItems = [
-                [
-                    'amount' => old('amount', ''),
-                    'description' => old('description', ''),
-                ],
-            ];
+            $oldItems = (isset($initialItems) && is_array($initialItems) && count($initialItems) > 0)
+                ? $initialItems
+                : [
+                    [
+                        'amount' => old('amount', ''),
+                        'description' => old('description', ''),
+                    ],
+                ];
         }
+
+        $formAction = $isEditQuick
+            ? route('account-mutation.update', $editMutation->id)
+            : route('account-mutation.quick.store');
     @endphp
 
     <header class="mp-hero">
         <div class="mp-hero-inner mp-hero-inner--narrow">
             <a href="{{ route('account-mutation.index') }}" class="mp-back-link">
                 <i class="fa fa-arrow-left"></i>
-                <span>Quick Entry Mutasi</span>
+                <span>{{ $isEditQuick ? 'Edit Quick Entry' : 'Quick Entry Mutasi' }}</span>
             </a>
-            <a href="{{ route('account-mutation.create') }}" class="mp-quick-pill">
-                <i class="fa fa-plus-circle"></i>
-                <span>Jurnal Lengkap</span>
-            </a>
+            @unless ($isEditQuick)
+                <a href="{{ route('account-mutation.create') }}" class="mp-quick-pill">
+                    <i class="fa fa-plus-circle"></i>
+                    <span>Jurnal Lengkap</span>
+                </a>
+            @endunless
         </div>
     </header>
 
@@ -218,14 +55,23 @@
             </div>
         @endif
 
-        <form id="quick-mutation-form" method="POST" action="{{ route('account-mutation.quick.store') }}" novalidate>
+        <form id="quick-mutation-form" method="POST" action="{{ $formAction }}" novalidate>
             @csrf
+            @if ($isEditQuick)
+                @method('PUT')
+                <input type="hidden" name="is_quick_edit" value="1">
+            @endif
             <input type="hidden" name="entry_type" id="entry_type" value="{{ $oldEntryType }}">
 
             <section class="mp-card">
                 <div class="mp-card-head">
-                    <h2 class="mp-card-title">Akun &amp; Tanggal</h2>
-                    <span style="font-size:12px; font-weight:700; color:#065f46; background:#d1fae5; padding:4px 10px; border-radius:999px;">
+                    <h2 class="mp-card-title">
+                        Akun &amp; Tanggal
+                        @if ($isEditQuick && !empty($editMutation->voucher_number))
+                            <span class="mp-badge-group" style="margin-left:6px;">{{ $editMutation->voucher_number }}</span>
+                        @endif
+                    </h2>
+                    <span class="mp-badge-group">
                         Sekali Pilih
                     </span>
                 </div>
@@ -276,7 +122,7 @@
                             name="date"
                             id="quick-date"
                             class="mp-input"
-                            value="{{ old('date', date('Y-m-d')) }}">
+                            value="{{ $oldDate }}">
                     </div>
 
                     <div class="mp-group" id="group-note" style="margin-bottom:0;">
@@ -286,7 +132,7 @@
                             id="quick-note"
                             class="mp-input"
                             placeholder="Catatan umum (opsional)"
-                            value="{{ old('note', '') }}">
+                            value="{{ $oldNote }}">
                     </div>
                 </div>
             </section>
@@ -295,7 +141,7 @@
                 <div class="mp-card-head">
                     <div>
                         <h2 class="mp-card-title">Rincian Nominal &amp; Keterangan</h2>
-                        <small style="color:#64748b;">Bisa tambah lebih dari 1 baris nominal + note</small>
+                        <small style="color:var(--mp-text-muted);">Bisa tambah lebih dari 1 baris nominal + note</small>
                     </div>
                     <button type="button" class="mp-btn mp-btn-soft-amber" id="btn-add-quick-item-top">
                         <i class="fa fa-plus"></i><span>Tambah</span>
@@ -318,11 +164,13 @@
 
             <section class="mp-card">
                 <button type="submit" class="mp-btn-submit">
-                    <i class="fa fa-save"></i> Simpan Mutasi Cepat
+                    <i class="fa fa-save"></i> {{ $isEditQuick ? 'Simpan Perubahan Quick Entry' : 'Simpan Mutasi Cepat' }}
                 </button>
-                <a href="{{ route('account-mutation.create') }}" class="mp-link-full">
-                    Pindah ke Mode Jurnal Lengkap
-                </a>
+                @unless ($isEditQuick)
+                    <a href="{{ route('account-mutation.create') }}" class="mp-link-full">
+                        Pindah ke Mode Jurnal Lengkap
+                    </a>
+                @endunless
             </section>
         </form>
     </main>
@@ -331,8 +179,8 @@
     <div id="qmPickerSheet" class="mp-sheet" role="dialog" aria-modal="true" aria-labelledby="qmPickerTitle">
         <div class="mp-sheet-handle"></div>
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-            <h6 style="margin:0; font-size:16px; font-weight:700; color:#1e293b;" id="qmPickerTitle">Pilih Akun COA</h6>
-            <button type="button" id="btnCloseQmPicker" style="border:1px solid #fecaca; border-radius:10px; padding:6px 10px; background:#fef2f2; color:#dc2626; cursor:pointer;">
+            <h6 style="margin:0; font-size:16px; font-weight:700; color:var(--mp-text);" id="qmPickerTitle">Pilih Akun COA</h6>
+            <button type="button" id="btnCloseQmPicker" class="mp-btn-del-item">
                 <i class="fa fa-times"></i>
             </button>
         </div>
@@ -345,6 +193,7 @@
 <script>
 (function ($) {
     const { escapeHtml, digitsOnly, formatDotThousands, formatRp, warn } = window.mpShared;
+    const IS_EDIT_QUICK = {!! json_encode($isEditQuick) !!};
     const EXPENSE_COAS = {!! json_encode($safeExpenseCoas) !!};
     const INCOME_COAS = {!! json_encode($safeIncomeCoas) !!};
     const ASSET_COAS = {!! json_encode($safeAssetCoas) !!};
@@ -479,7 +328,7 @@
         });
 
         if (!filtered.length) {
-            $('#qmPickerList').html('<div style="text-align:center; color:#64748b; font-size:13px; padding:20px;">Tidak ada akun COA cocok.</div>');
+            $('#qmPickerList').html('<div style="text-align:center; color:var(--mp-text-muted); font-size:13px; padding:20px;">Tidak ada akun COA cocok.</div>');
             return;
         }
 
@@ -538,7 +387,7 @@
             text: message || 'Mutasi cepat berhasil disimpan.',
             icon: 'success',
             confirmButtonText: 'OK',
-            confirmButtonColor: '#d97706',
+            confirmButtonColor: '#E6A97A',
             timer: 1400,
             timerProgressBar: true,
             showConfirmButton: true
@@ -550,8 +399,8 @@
                 showCancelButton: true,
                 confirmButtonText: '<i class="fa fa-plus"></i> Input Lagi',
                 cancelButtonText: '<i class="fa fa-home"></i> Ke Dashboard',
-                confirmButtonColor: '#d97706',
-                cancelButtonColor: '#059669',
+                confirmButtonColor: '#E6A97A',
+                cancelButtonColor: '#5C3317',
                 allowOutsideClick: false
             });
         }).then(function (choice) {
@@ -616,7 +465,6 @@
     });
 
     $('#quick-mutation-form').on('submit', function (e) {
-        e.preventDefault();
         $('.mp-input').removeClass('is-invalid-field');
 
         const catId = String($catSelect.val() || '').trim();
@@ -624,16 +472,19 @@
         const dateVal = String($dateInput.val() || '').trim();
 
         if (!catId) {
+            e.preventDefault();
             $catDisplay.addClass('is-invalid-field').focus();
             warn('Akun kategori wajib dipilih terlebih dahulu.', 'Akun Belum Dipilih');
             return;
         }
         if (!assetId) {
+            e.preventDefault();
             $assetDisplay.addClass('is-invalid-field').focus();
             warn('Akun aset (Kas / Pool) wajib dipilih terlebih dahulu.', 'Akun Aset Belum Dipilih');
             return;
         }
         if (!dateVal) {
+            e.preventDefault();
             $dateInput.addClass('is-invalid-field').focus();
             warn('Tanggal transaksi wajib diisi.', 'Tanggal Kosong');
             return;
@@ -671,16 +522,28 @@
         });
 
         if (hasInvalidRow) {
+            e.preventDefault();
             if ($firstInvalidEl) $firstInvalidEl.focus();
             warn(invalidMessage, 'Data Item Belum Lengkap');
             return;
         }
 
         if (grandTotal <= 0) {
+            e.preventDefault();
             warn('Total nominal transaksi harus lebih dari Rp0.', 'Nominal Kosong');
             return;
         }
 
+        // Mode Edit Quick Entry: submit form biasa (PUT) ke route update
+        if (IS_EDIT_QUICK) {
+            $itemsContainer.find('.q-item-amount').each(function () {
+                $(this).val(String(toAmountInt($(this).val())));
+            });
+            return;
+        }
+
+        // Mode Create Quick Entry: submit via AJAX JSON + pilihan lanjutan
+        e.preventDefault();
         const $form = $(this);
         const $submitBtn = $form.find('button[type="submit"]');
         const originalBtnHtml = $submitBtn.html();
@@ -707,6 +570,7 @@
             url: $form.attr('action'),
             method: 'POST',
             headers: {
+                'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') || ''
             },
@@ -729,7 +593,7 @@
     });
 
     if (FLASH_STATUS && typeof Swal !== 'undefined') {
-        Swal.fire({ title: 'Berhasil', text: FLASH_STATUS, icon: 'success', confirmButtonColor: '#d97706' });
+        Swal.fire({ title: 'Berhasil', text: FLASH_STATUS, icon: 'success', confirmButtonColor: '#E6A97A' });
     }
 
     if (OLD_ASSET_ID) {

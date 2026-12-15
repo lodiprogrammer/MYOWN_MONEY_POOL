@@ -1,160 +1,5 @@
 @extends('layouts.director')
 
-@section('style')
-<style>
-    .mp-search-wrap {
-        position: relative;
-        margin-bottom: 12px;
-    }
-
-    .mp-search-ico {
-        position: absolute;
-        left: 15px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #92400e;
-        pointer-events: none;
-    }
-
-    .mp-search-input {
-        width: 100%;
-        background: #ffffff;
-        border: 1px solid #e7e5e4;
-        border-radius: 20px;
-        padding: 11px 16px 11px 42px;
-        font-size: 16px;
-        color: #1e293b;
-        outline: none;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-    }
-
-    .mp-search-input:focus {
-        border-color: #d97706;
-        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
-    }
-
-    .mp-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 14px;
-    }
-
-    .mp-card-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 10px;
-        padding-bottom: 10px;
-        border-bottom: 1px solid #f1f5f9;
-    }
-
-    .mp-voucher {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 700;
-        color: #1e293b;
-    }
-
-    .mp-status-posted {
-        background: #d1fae5;
-        color: #065f46;
-        font-size: 11px;
-        font-weight: 800;
-        padding: 4px 10px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .mp-status-draft {
-        background: #ffedd5;
-        color: #c2410c;
-        font-size: 11px;
-        font-weight: 800;
-        padding: 4px 10px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .mp-meta-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        padding: 10px 0 4px;
-    }
-
-    .mp-meta-left {
-        border-right: 1px solid #f1f5f9;
-        padding-right: 8px;
-    }
-
-    .mp-meta-lbl {
-        margin: 0 0 2px;
-        font-size: 12px;
-        color: #64748b;
-    }
-
-    .mp-meta-val {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 700;
-        color: #1e293b;
-    }
-
-    .mp-actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr auto;
-        gap: 8px;
-        margin-top: 12px;
-    }
-
-    .mp-act-btn {
-        border: 0;
-        border-radius: 14px;
-        padding: 10px 12px;
-        font-size: 13px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        text-decoration: none;
-        cursor: pointer;
-    }
-
-    .mp-act-history {
-        background: #f5f5f4;
-        color: #334155;
-    }
-
-    .mp-act-edit {
-        background: #fef08a;
-        color: #713f12;
-    }
-
-    .mp-act-delete {
-        background: #fee2e2;
-        color: #dc2626;
-        padding: 10px 14px;
-    }
-
-    .mp-skel {
-        height: 14px;
-        border-radius: 8px;
-        background: #e7e5e4;
-        margin-bottom: 8px;
-        animation: mpPulse 1.2s infinite ease-in-out;
-    }
-
-    @keyframes mpPulse {
-        0%, 100% { opacity: 0.5; }
-        50% { opacity: 1; }
-    }
-</style>
-@endsection
-
 @section('content')
     @php
         $safeFilters = (isset($filters) && is_array($filters)) ? $filters : [];
@@ -277,7 +122,20 @@
 @section('script')
 <script>
 (function ($) {
-    const { escapeHtml } = window.mpShared;
+    const shared = window.mpShared || {};
+    const escapeHtml = shared.escapeHtml || function (val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    };
+    const formatRp = shared.formatRp || function (num) {
+        const n = Number(num) || 0;
+        return 'Rp' + n.toLocaleString('id-ID');
+    };
+
     const DATA_URL = "{{ route('account-mutation.data') }}";
     const LOGS_BASE_URL = "{{ url('account-mutation') }}";
     const EDIT_BASE_URL = "{{ url('account-mutation') }}";
@@ -301,6 +159,89 @@
         } catch (e) {
             return String(htmlStr).replace(/<[^>]*>/g, '').trim();
         }
+    }
+
+    function parseVoucherCell(rawHtml, fallbackId) {
+        const rawStr = String(rawHtml || '');
+        const isQuick = /QUICK/i.test(rawStr);
+
+        let voucherText = '';
+        let noteText = '';
+
+        try {
+            const temp = document.createElement('div');
+            temp.innerHTML = rawStr;
+
+            const boldEl = temp.querySelector('.font-weight-bold') || temp.firstElementChild;
+            if (boldEl) {
+                const cloneBold = boldEl.cloneNode(true);
+                cloneBold.querySelectorAll('span').forEach(function (sp) {
+                    if (/^\s*QUICK\s*$/i.test(sp.textContent || '')) {
+                        sp.remove();
+                    }
+                });
+                voucherText = (cloneBold.textContent || '').trim();
+
+                const nextEl = boldEl.nextElementSibling;
+                if (nextEl) {
+                    noteText = (nextEl.textContent || '').trim();
+                }
+            } else {
+                voucherText = stripHtml(rawStr);
+            }
+        } catch (e) {
+            voucherText = stripHtml(rawStr);
+        }
+
+        if (!voucherText) {
+            voucherText = '#' + fallbackId;
+        }
+
+        voucherText = voucherText.replace(/QUICK/gi, '').trim() || ('#' + fallbackId);
+        noteText = noteText.replace(/^\[QUICK\]\s*/i, '').trim();
+
+        return {
+            voucher: voucherText,
+            note: noteText,
+            isQuick: isQuick
+        };
+    }
+
+    function renderCoaSummaryHtml(summary) {
+        if (!summary || typeof summary !== 'object') return '';
+        const debits = Array.isArray(summary.debits) ? summary.debits : [];
+        const credits = Array.isArray(summary.credits) ? summary.credits : [];
+
+        if (!debits.length && !credits.length) {
+            return '';
+        }
+
+        function buildLines(list, emptyText) {
+            if (!list.length) {
+                return '<div class="mp-coa-line"><span class="mp-coa-acc" style="color:var(--mp-text-muted);">' + escapeHtml(emptyText) + '</span></div>';
+            }
+            return list.map(function (row) {
+                const numPart = row.number ? ('<strong>' + escapeHtml(row.number) + '</strong> · ') : '';
+                const namePart = escapeHtml(row.name || 'COA');
+                const amtText = escapeHtml(row.formatted_amount || formatRp(row.amount || 0));
+
+                return '<div class="mp-coa-line">'
+                    + '<span class="mp-coa-acc">' + numPart + namePart + '</span>'
+                    + '<span class="mp-coa-amt">' + amtText + '</span>'
+                    + '</div>';
+            }).join('');
+        }
+
+        return '<div class="mp-coa-summary">'
+            + '  <div class="mp-coa-box">'
+            + '    <div class="mp-coa-box-title is-debit"><span>Debit</span><span>' + debits.length + ' COA</span></div>'
+            +      buildLines(debits, 'Tidak ada debit')
+            + '  </div>'
+            + '  <div class="mp-coa-box">'
+            + '    <div class="mp-coa-box-title is-credit"><span>Kredit</span><span>' + credits.length + ' COA</span></div>'
+            +      buildLines(credits, 'Tidak ada kredit')
+            + '  </div>'
+            + '</div>';
     }
 
     function updateDateText() {
@@ -335,7 +276,7 @@
         if (!Array.isArray(rows) || rows.length === 0) {
             if (!isAppend) {
                 $('#mutationCardsContainer').html(
-                    '<div class="mp-card" style="text-align:center; color:#64748b; padding:24px;">Belum ada data Account Mutation.</div>'
+                    '<div class="mp-card" style="text-align:center; color:var(--mp-text-muted); padding:24px;">Belum ada data Account Mutation.</div>'
                 );
             }
             return;
@@ -354,19 +295,33 @@
                     : '<span class="mp-status-draft">Draft</span>';
 
                 const dateText = escapeHtml(stripHtml(item.date) || '-');
-                const voucherRaw = stripHtml(item.voucher_number);
-                const voucherTitle = escapeHtml(voucherRaw || ('#' + id));
+                const parsed = parseVoucherCell(item.voucher_number, id);
+                const voucherTitle = escapeHtml(parsed.voucher);
+                const quickBadge = parsed.isQuick
+                    ? '<span class="mp-voucher-quick-badge"><i class="fa fa-bolt"></i> QUICK</span>'
+                    : '';
+                const noteHtml = parsed.note
+                    ? '<p class="mp-voucher-note">' + escapeHtml(parsed.note) + '</p>'
+                    : '';
                 const totalText = escapeHtml(stripHtml(item.total) || 'Rp0');
+                const coaHtml = renderCoaSummaryHtml(item.coa_summary);
 
                 html += '<div class="mp-card">'
                     + '<div class="mp-card-top">'
-                    + '  <div style="min-width:0;"><p class="mp-voucher">' + voucherTitle + '</p></div>'
+                    + '  <div class="mp-voucher-wrap">'
+                    + '    <div class="mp-voucher-row">'
+                    + '      <p class="mp-voucher">' + voucherTitle + '</p>'
+                    +        quickBadge
+                    + '    </div>'
+                    +      noteHtml
+                    + '  </div>'
                     + '  ' + badge
                     + '</div>'
                     + '<div class="mp-meta-grid">'
                     + '  <div class="mp-meta-left"><p class="mp-meta-lbl">Tanggal</p><p class="mp-meta-val">' + dateText + '</p></div>'
                     + '  <div><p class="mp-meta-lbl">Total</p><p class="mp-meta-val">' + totalText + '</p></div>'
                     + '</div>'
+                    + coaHtml
                     + '<div class="mp-actions">'
                     + '  <button type="button" class="mp-act-btn mp-act-history btn-open-history" data-id="' + id + '" data-label="' + voucherTitle + '"><i class="fa fa-history"></i><span>History</span></button>'
                     + '  <a href="' + EDIT_BASE_URL + '/' + id + '/edit" class="mp-act-btn mp-act-edit"><i class="fa fa-pencil"></i><span>Edit</span></a>'
@@ -383,7 +338,7 @@
 
         if (html === '' && !isAppend) {
             $('#mutationCardsContainer').html(
-                '<div class="mp-card" style="text-align:center; color:#64748b; padding:24px;">Belum ada data Account Mutation.</div>'
+                '<div class="mp-card" style="text-align:center; color:var(--mp-text-muted); padding:24px;">Belum ada data Account Mutation.</div>'
             );
             return;
         }
@@ -423,10 +378,14 @@
                 $('#loadMoreWrap').toggle(hasMore);
                 if (hasMore) currentPage += 1;
             },
-            error: function () {
+            error: function (xhr, status, err) {
+                console.error('AJAX account-mutation.data gagal:', xhr.status, status, err, xhr.responseText);
                 if (!isAppend) {
+                    const msg = (xhr.responseJSON && xhr.responseJSON.message)
+                        ? xhr.responseJSON.message
+                        : ('Gagal memuat data mutasi (HTTP ' + (xhr.status || 'error') + ').');
                     $('#mutationCardsContainer').html(
-                        '<div class="mp-card" style="text-align:center; color:#dc2626; padding:20px;">Gagal memuat data mutasi.</div>'
+                        '<div class="mp-card" style="text-align:center; color:var(--mp-danger-ink); padding:20px;">' + escapeHtml(msg) + '</div>'
                     );
                 }
             },
@@ -478,24 +437,24 @@
         const id = $(this).data('id');
         const label = $(this).data('label');
         $('#historySheetSub').text('Mutasi ' + label);
-        $('#historySheetBody').html('<p style="color:#64748b; font-size:13px; margin:0;"><i class="fa fa-spinner fa-spin"></i> Memuat riwayat...</p>');
+        $('#historySheetBody').html('<p style="color:var(--mp-text-muted); font-size:13px; margin:0;"><i class="fa fa-spinner fa-spin"></i> Memuat riwayat...</p>');
         openSheet($('#historySheet'));
 
         $.get(LOGS_BASE_URL + '/' + id + '/logs', function (logs) {
             if (!Array.isArray(logs) || !logs.length) {
-                $('#historySheetBody').html('<p style="color:#64748b; font-size:13px; margin:0;">Belum ada log perubahan tercatat.</p>');
+                $('#historySheetBody').html('<p style="color:var(--mp-text-muted); font-size:13px; margin:0;">Belum ada log perubahan tercatat.</p>');
                 return;
             }
             const html = logs.map(function (log) {
-                return '<div style="padding:10px 12px; margin-bottom:8px; border-radius:12px; background:#fafaf9; border:1px solid #e7e5e4;">'
+                return '<div style="padding:10px 12px; margin-bottom:8px; border-radius:12px; background:var(--mp-surface-soft); border:1px solid var(--mp-border);">'
                     + '<div style="display:flex; justify-content:space-between; font-size:13px;">'
                     + '<strong>' + escapeHtml(log.action || 'update') + ' · ' + escapeHtml(log.user_name || 'Sistem') + '</strong>'
-                    + '<span style="color:#64748b;">' + escapeHtml(log.time || '-') + '</span>'
+                    + '<span style="color:var(--mp-text-muted);">' + escapeHtml(log.time || '-') + '</span>'
                     + '</div></div>';
             }).join('');
             $('#historySheetBody').html(html);
         }).fail(function () {
-            $('#historySheetBody').html('<p style="color:#dc2626; font-size:13px; margin:0;">Gagal memuat riwayat.</p>');
+            $('#historySheetBody').html('<p style="color:var(--mp-danger-ink); font-size:13px; margin:0;">Gagal memuat riwayat.</p>');
         });
     });
 
@@ -527,9 +486,9 @@
     }, true);
 
     if (FLASH_STATUS || FLASH_SUCCESS) {
-        Swal.fire({ title: 'Berhasil', text: FLASH_STATUS || FLASH_SUCCESS, icon: 'success', confirmButtonColor: '#d97706' });
+        Swal.fire({ title: 'Berhasil', text: FLASH_STATUS || FLASH_SUCCESS, icon: 'success', confirmButtonColor: '#E6A97A' });
     } else if (FLASH_ERROR) {
-        Swal.fire({ title: 'Gagal', text: FLASH_ERROR, icon: 'error', confirmButtonColor: '#d97706' });
+        Swal.fire({ title: 'Gagal', text: FLASH_ERROR, icon: 'error', confirmButtonColor: '#E6A97A' });
     }
 
     updateDateText();

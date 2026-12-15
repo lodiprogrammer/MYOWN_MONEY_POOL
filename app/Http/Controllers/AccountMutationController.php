@@ -21,6 +21,7 @@ use function str_starts_with;
 class AccountMutationController extends Controller
 {
     private const DEFAULT_GROUP_ID = 1; // house1
+    private const QUICK_MARKER = '[QUICK] ';
 
     public function index(Request $request): View
     {
@@ -42,7 +43,11 @@ class AccountMutationController extends Controller
     public function data(Request $request): JsonResponse
     {
         $query = AccountMutation::forGroup(self::DEFAULT_GROUP_ID)
-            ->with(['creator:id,name,username', 'updater:id,name,username']);
+            ->with([
+                'creator:id,name,username',
+                'updater:id,name,username',
+                'details.coa:id,number,name',
+            ]);
 
         if ($request->filled('search_value')) {
             $term = trim((string) $request->input('search_value'));
@@ -77,8 +82,12 @@ class AccountMutationController extends Controller
             })
             ->editColumn('voucher_number', function (AccountMutation $row) {
                 $voucher = $row->voucher_number ?: '<span class="text-muted font-italic">Draft</span>';
-                $note = $row->note ? '<div class="text-muted" style="font-size:0.75rem;">' . e($row->note) . '</div>' : '';
-                return '<div class="font-weight-bold">' . $voucher . '</div>' . $note;
+                $cleanNote = $this->stripQuickMarker((string) ($row->note ?? ''));
+                $tag = $this->isQuickEntryMutation($row)
+                    ? '<span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;background:#fff1e6;color:#5c3317;">QUICK</span>'
+                    : '';
+                $note = $cleanNote !== '' ? '<div class="text-muted" style="font-size:0.75rem;">' . e($cleanNote) . '</div>' : '';
+                return '<div class="font-weight-bold">' . $voucher . $tag . '</div>' . $note;
             })
             ->editColumn('total', function (AccountMutation $row) {
                 return '<span class="font-weight-bold">Rp' . number_format((int) $row->total, 0, ',', '.') . '</span>';
@@ -100,6 +109,9 @@ class AccountMutationController extends Controller
                 $time = $row->updated_at ? $row->updated_at->format('d M Y H:i') : '-';
                 return '<div class="font-weight-semibold">' . $name . '</div>'
                     . '<div class="text-muted" style="font-size:0.75rem;"><i class="fa fa-clock-o mr-1"></i>' . $time . '</div>';
+            })
+            ->addColumn('coa_summary', function (AccountMutation $row) {
+                return $this->buildCoaSummary($row);
             })
             ->addColumn('action', function (AccountMutation $row) {
                 $editUrl = route('account-mutation.edit', $row->id);
@@ -146,213 +158,32 @@ class AccountMutationController extends Controller
 
     public function quickCreate(): View
     {
-        $columns = ['id', 'number', 'name'];
-        if (Schema::hasColumn('coas', 'type')) {
-            $columns[] = 'type';
-        }
+        $coasData = $this->getQuickCoasData();
 
-        $allCoas = Coa::forGroup(self::DEFAULT_GROUP_ID)
-            ->active()
-            ->orderBy('number')
-            ->get($columns);
-
-        $assetCoas = $allCoas->filter(function ($c) {
-            $num = (string) ($c->number ?? '');
-            return str_starts_with($num, '1.01.') || str_starts_with($num, '1.02.');
-        })->values();
-
-        $expenseCoas = $allCoas->filter(function ($c) {
-            $num = (string) ($c->number ?? '');
-            $type = strtolower((string) ($c->type ?? ''));
-            return $type === 'expense' || str_starts_with($num, '5.');
-        })->values();
-
-        $incomeCoas = $allCoas->filter(function ($c) {
-            $num = (string) ($c->number ?? '');
-            $type = strtolower((string) ($c->type ?? ''));
-            return $type === 'income' || str_starts_with($num, '4.');
-        })->values();
-
-        return view('account-mutation.quick', [
+        return view('account-mutation.quick', array_merge($coasData, [
             'title' => 'Quick Entry',
             'breadcrumbs' => [
                 route('dashboard') => 'Dashboard',
                 route('account-mutation.index') => 'Account Mutation',
                 'Quick Entry',
             ],
-            'assetCoas' => $assetCoas,
-            'expenseCoas' => $expenseCoas,
-            'incomeCoas' => $incomeCoas,
-        ]);
+            'isEditQuick' => false,
+            'editMutation' => null,
+            'initialEntryType' => 'expense',
+            'initialCategoryId' => '',
+            'initialAssetId' => '',
+            'initialDate' => now()->toDateString(),
+            'initialNote' => '',
+            'initialItems' => [
+                ['amount' => '', 'description' => ''],
+            ],
+        ]));
     }
 
     public function storeQuick(Request $request): JsonResponse|RedirectResponse
     {
-        $rawItems = $request->input('items');
-
-        if (is_array($rawItems) && count($rawItems) > 0) {
-            $normalizedItems = [];
-            $totalAmount = 0;
-
-            foreach ($rawItems as $row) {
-                $amt = (int) (preg_replace('/\D/', '', (string) ($row['amount'] ?? '0')) ?: 0);
-                $desc = trim((string) ($row['description'] ?? ''));
-                $normalizedItems[] = [
-                    'amount' => $amt,
-                    'description' => $desc,
-                ];
-                $totalAmount += $amt;
-            }
-
-            $request->merge([
-                'items' => $normalizedItems,
-                'amount' => $totalAmount,
-                'description' => $normalizedItems[0]['description'] ?? '',
-            ]);
-
-            $validated = $request->validate([
-                'entry_type' => ['required', Rule::in(['expense', 'income'])],
-                'category_coa_id' => [
-                    'required',
-                    'integer',
-                    Rule::exists('coas', 'id')->where(function ($q) {
-                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
-                    }),
-                ],
-                'asset_coa_id' => [
-                    'required',
-                    'integer',
-                    Rule::exists('coas', 'id')->where(function ($q) {
-                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
-                    }),
-                ],
-                'date' => ['required', 'date'],
-                'note' => ['nullable', 'string', 'max:1000'],
-                'items' => ['required', 'array', 'min:1'],
-                'items.*.amount' => ['required', 'integer', 'min:1'],
-                'items.*.description' => ['required', 'string', 'max:255'],
-            ], [
-                'category_coa_id.required' => 'Kategori akun wajib dipilih.',
-                'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
-                'items.*.amount.min' => 'Nominal pada setiap baris harus lebih dari Rp0.',
-                'items.*.description.required' => 'Ket / note pada setiap baris wajib diisi.',
-            ]);
-        } else {
-            $rawAmount = preg_replace('/\D/', '', (string) $request->input('amount', '0'));
-            $amount = (int) ($rawAmount !== '' ? $rawAmount : 0);
-
-            $request->merge([
-                'amount' => $amount,
-            ]);
-
-            $validated = $request->validate([
-                'entry_type' => ['required', Rule::in(['expense', 'income'])],
-                'amount' => ['required', 'integer', 'min:1'],
-                'description' => ['required', 'string', 'max:255'],
-                'category_coa_id' => [
-                    'required',
-                    'integer',
-                    Rule::exists('coas', 'id')->where(function ($q) {
-                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
-                    }),
-                ],
-                'asset_coa_id' => [
-                    'required',
-                    'integer',
-                    Rule::exists('coas', 'id')->where(function ($q) {
-                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
-                    }),
-                ],
-                'date' => ['required', 'date'],
-                'note' => ['nullable', 'string', 'max:1000'],
-            ], [
-                'amount.min' => 'Nominal transaksi harus lebih dari Rp0.',
-                'description.required' => 'Keterangan transaksi ("What was it for?") wajib diisi.',
-                'category_coa_id.required' => 'Kategori akun wajib dipilih.',
-                'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
-            ]);
-
-            $validated['items'] = [
-                [
-                    'amount' => (int) $validated['amount'],
-                    'description' => trim((string) $validated['description']),
-                ],
-            ];
-        }
-
-        $coaMap = Coa::forGroup(self::DEFAULT_GROUP_ID)
-            ->whereIn('id', [(int) $validated['asset_coa_id'], (int) $validated['category_coa_id']])
-            ->get()
-            ->keyBy('id');
-
-        $assetCoa = $coaMap->get((int) $validated['asset_coa_id']);
-        $categoryCoa = $coaMap->get((int) $validated['category_coa_id']);
-
-        if (! $assetCoa || ! $categoryCoa) {
-            return back()->withInput()->withErrors([
-                'category_coa_id' => 'Akun COA tidak ditemukan pada grup aktif.',
-            ]);
-        }
-
-        if ((int) $assetCoa->id === (int) $categoryCoa->id) {
-            return back()->withInput()->withErrors([
-                'category_coa_id' => 'Akun aset dan kategori akun tidak boleh sama.',
-            ]);
-        }
-
-        $items = $validated['items'];
-        $totalAmt = (int) collect($items)->sum('amount');
-        $note = trim((string) ($validated['note'] ?? ''));
-        $masterNote = $note !== ''
-            ? $note
-            : (count($items) === 1
-                ? $items[0]['description']
-                : collect($items)->pluck('description')->implode(' | '));
-
-        $detailRows = [];
-        if ($validated['entry_type'] === 'expense') {
-            foreach ($items as $it) {
-                $amt = (int) $it['amount'];
-                $desc = (string) $it['description'];
-                $detailRows[] = [
-                    'coa_id' => $categoryCoa->id,
-                    'account_number' => $categoryCoa->number,
-                    'account_name' => $categoryCoa->name,
-                    'description' => $desc,
-                    'debit' => $amt,
-                    'credit' => 0,
-                ];
-                $detailRows[] = [
-                    'coa_id' => $assetCoa->id,
-                    'account_number' => $assetCoa->number,
-                    'account_name' => $assetCoa->name,
-                    'description' => $desc,
-                    'debit' => 0,
-                    'credit' => $amt,
-                ];
-            }
-        } else {
-            foreach ($items as $it) {
-                $amt = (int) $it['amount'];
-                $desc = (string) $it['description'];
-                $detailRows[] = [
-                    'coa_id' => $assetCoa->id,
-                    'account_number' => $assetCoa->number,
-                    'account_name' => $assetCoa->name,
-                    'description' => $desc,
-                    'debit' => $amt,
-                    'credit' => 0,
-                ];
-                $detailRows[] = [
-                    'coa_id' => $categoryCoa->id,
-                    'account_number' => $categoryCoa->number,
-                    'account_name' => $categoryCoa->name,
-                    'description' => $desc,
-                    'debit' => 0,
-                    'credit' => $amt,
-                ];
-            }
-        }
+        $validated = $this->validateQuickPayload($request);
+        [$assetCoa, $categoryCoa, $items, $totalAmt, $masterNote, $detailRows] = $this->buildQuickDetails($validated, true);
 
         $mutation = null;
 
@@ -463,6 +294,30 @@ class AccountMutationController extends Controller
 
         $accountMutation->load('details');
 
+        // Jika dibuat dari Quick Entry, buka view quick.blade.php dalam mode edit
+        if ($this->isQuickEntryMutation($accountMutation)) {
+            $parsed = $this->extractQuickDataFromMutation($accountMutation);
+            $coasData = $this->getQuickCoasData();
+
+            return view('account-mutation.quick', array_merge($coasData, [
+                'title' => 'Edit Quick Entry',
+                'breadcrumbs' => [
+                    route('dashboard') => 'Dashboard',
+                    route('account-mutation.index') => 'Account Mutation',
+                    'Edit Quick Entry',
+                ],
+                'isEditQuick' => true,
+                'editMutation' => $accountMutation,
+                'initialEntryType' => $parsed['entry_type'],
+                'initialCategoryId' => $parsed['category_coa_id'],
+                'initialAssetId' => $parsed['asset_coa_id'],
+                'initialDate' => optional($accountMutation->date)->format('Y-m-d') ?: now()->toDateString(),
+                'initialNote' => $this->stripQuickMarker((string) ($accountMutation->note ?? '')),
+                'initialItems' => $parsed['items'],
+            ]));
+        }
+
+        // Jika dibuat dari Jurnal Lengkap / mutasi biasa, buka view form.blade.php
         $coas = Coa::forGroup(self::DEFAULT_GROUP_ID)
             ->active()
             ->orderBy('number')
@@ -484,6 +339,37 @@ class AccountMutationController extends Controller
     public function update(Request $request, AccountMutation $accountMutation): RedirectResponse
     {
         abort_unless((int) $accountMutation->household_group_id === self::DEFAULT_GROUP_ID, 404);
+
+        if ($request->boolean('is_quick_edit') || $this->isQuickEntryMutation($accountMutation)) {
+            $validated = $this->validateQuickPayload($request);
+            [$assetCoa, $categoryCoa, $items, $totalAmt, $masterNote, $detailRows] = $this->buildQuickDetails($validated, true);
+
+            DB::transaction(function () use ($accountMutation, $validated, $masterNote, $totalAmt, $detailRows) {
+                $userId = Auth::id();
+                $voucherNumber = $accountMutation->voucher_number ?: $this->generateVoucherNumber($validated['date']);
+
+                $accountMutation->update([
+                    'voucher_number' => $voucherNumber,
+                    'date' => $validated['date'],
+                    'note' => $masterNote,
+                    'total' => $totalAmt,
+                    'status' => 'posted',
+                    'posted_by' => $accountMutation->posted_by ?? $userId,
+                    'posted_at' => $accountMutation->posted_at ?? now(),
+                ]);
+
+                $accountMutation->details()->delete();
+                foreach ($detailRows as $row) {
+                    $accountMutation->details()->create($row);
+                }
+
+                JournalEntry::where('account_mutation_id', $accountMutation->id)->delete();
+                $this->syncJournalEntries($accountMutation, $detailRows, $userId);
+            });
+
+            return redirect()->route('account-mutation.index')
+                ->with('status', 'Quick Entry mutasi berhasil diperbarui.');
+        }
 
         $validated = $this->validatePayload($request);
         $prepared = $this->prepareDetailsAndTotals($validated['details']);
@@ -537,6 +423,360 @@ class AccountMutationController extends Controller
 
         return redirect()->route('account-mutation.index')
             ->with('status', 'Account Mutation berhasil dihapus.');
+    }
+
+    private function getQuickCoasData(): array
+    {
+        $columns = ['id', 'number', 'name'];
+        if (Schema::hasColumn('coas', 'type')) {
+            $columns[] = 'type';
+        }
+
+        $allCoas = Coa::forGroup(self::DEFAULT_GROUP_ID)
+            ->active()
+            ->orderBy('number')
+            ->get($columns);
+
+        $assetCoas = $allCoas->filter(function ($c) {
+            $num = (string) ($c->number ?? '');
+            return str_starts_with($num, '1.01.') || str_starts_with($num, '1.02.');
+        })->values();
+
+        $expenseCoas = $allCoas->filter(function ($c) {
+            $num = (string) ($c->number ?? '');
+            $type = strtolower((string) ($c->type ?? ''));
+            return $type === 'expense' || str_starts_with($num, '5.');
+        })->values();
+
+        $incomeCoas = $allCoas->filter(function ($c) {
+            $num = (string) ($c->number ?? '');
+            $type = strtolower((string) ($c->type ?? ''));
+            return $type === 'income' || str_starts_with($num, '4.');
+        })->values();
+
+        return [
+            'assetCoas' => $assetCoas,
+            'expenseCoas' => $expenseCoas,
+            'incomeCoas' => $incomeCoas,
+        ];
+    }
+
+    private function isQuickEntryMutation(AccountMutation $mutation): bool
+    {
+        $note = (string) ($mutation->note ?? '');
+        return str_starts_with($note, self::QUICK_MARKER);
+    }
+
+    private function stripQuickMarker(string $note): string
+    {
+        if (str_starts_with($note, self::QUICK_MARKER)) {
+            return trim(substr($note, strlen(self::QUICK_MARKER)));
+        }
+        return trim($note);
+    }
+
+    private function extractQuickDataFromMutation(AccountMutation $mutation): array
+    {
+        $details = $mutation->details ?? collect();
+        $entryType = 'expense';
+        $assetCoaId = '';
+        $categoryCoaId = '';
+        $items = [];
+
+        // Setiap pasang baris pada quick entry merepresentasikan 1 item
+        for ($i = 0; $i < $details->count(); $i += 2) {
+            $first = $details->get($i);
+            $second = $details->get($i + 1);
+
+            if (! $first) {
+                continue;
+            }
+
+            $d1 = (int) ($first->debit ?? 0);
+            $c1 = (int) ($first->credit ?? 0);
+
+            if ($i === 0) {
+                if ($d1 > 0 && $second && (int) ($second->credit ?? 0) > 0) {
+                    $num1 = (string) ($first->account_number ?? '');
+                    if (str_starts_with($num1, '1.01.') || str_starts_with($num1, '1.02.')) {
+                        $entryType = 'income';
+                        $assetCoaId = (string) $first->coa_id;
+                        $categoryCoaId = (string) $second->coa_id;
+                    } else {
+                        $entryType = 'expense';
+                        $categoryCoaId = (string) $first->coa_id;
+                        $assetCoaId = (string) $second->coa_id;
+                    }
+                } elseif ($c1 > 0 && $second && (int) ($second->debit ?? 0) > 0) {
+                    $entryType = 'income';
+                    $categoryCoaId = (string) $first->coa_id;
+                    $assetCoaId = (string) $second->coa_id;
+                }
+            }
+
+            $amt = max($d1, $c1, (int) ($second->debit ?? 0), (int) ($second->credit ?? 0));
+            $desc = trim((string) ($first->description ?? ($second->description ?? '')));
+
+            if ($amt > 0 || $desc !== '') {
+                $items[] = [
+                    'amount' => $amt,
+                    'description' => $desc,
+                ];
+            }
+        }
+
+        if (empty($items)) {
+            $items[] = [
+                'amount' => (int) ($mutation->total ?? 0),
+                'description' => $this->stripQuickMarker((string) ($mutation->note ?? '')),
+            ];
+        }
+
+        return [
+            'entry_type' => $entryType,
+            'category_coa_id' => $categoryCoaId,
+            'asset_coa_id' => $assetCoaId,
+            'items' => $items,
+        ];
+    }
+
+    private function validateQuickPayload(Request $request): array
+    {
+        $rawItems = $request->input('items');
+
+        if (is_array($rawItems) && count($rawItems) > 0) {
+            $normalizedItems = [];
+            $totalAmount = 0;
+
+            foreach ($rawItems as $row) {
+                $amt = (int) (preg_replace('/\D/', '', (string) ($row['amount'] ?? '0')) ?: 0);
+                $desc = trim((string) ($row['description'] ?? ''));
+                $normalizedItems[] = [
+                    'amount' => $amt,
+                    'description' => $desc,
+                ];
+                $totalAmount += $amt;
+            }
+
+            $request->merge([
+                'items' => $normalizedItems,
+                'amount' => $totalAmount,
+                'description' => $normalizedItems[0]['description'] ?? '',
+            ]);
+
+            return $request->validate([
+                'entry_type' => ['required', Rule::in(['expense', 'income'])],
+                'category_coa_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('coas', 'id')->where(function ($q) {
+                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                    }),
+                ],
+                'asset_coa_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('coas', 'id')->where(function ($q) {
+                        $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                    }),
+                ],
+                'date' => ['required', 'date'],
+                'note' => ['nullable', 'string', 'max:1000'],
+                'items' => ['required', 'array', 'min:1'],
+                'items.*.amount' => ['required', 'integer', 'min:1'],
+                'items.*.description' => ['required', 'string', 'max:255'],
+            ], [
+                'category_coa_id.required' => 'Kategori akun wajib dipilih.',
+                'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
+                'items.*.amount.min' => 'Nominal pada setiap baris harus lebih dari Rp0.',
+                'items.*.description.required' => 'Ket / note pada setiap baris wajib diisi.',
+            ]);
+        }
+
+        $rawAmount = preg_replace('/\D/', '', (string) $request->input('amount', '0'));
+        $amount = (int) ($rawAmount !== '' ? $rawAmount : 0);
+
+        $request->merge([
+            'amount' => $amount,
+        ]);
+
+        $validated = $request->validate([
+            'entry_type' => ['required', Rule::in(['expense', 'income'])],
+            'amount' => ['required', 'integer', 'min:1'],
+            'description' => ['required', 'string', 'max:255'],
+            'category_coa_id' => [
+                'required',
+                'integer',
+                Rule::exists('coas', 'id')->where(function ($q) {
+                    $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                }),
+            ],
+            'asset_coa_id' => [
+                'required',
+                'integer',
+                Rule::exists('coas', 'id')->where(function ($q) {
+                    $q->where('household_group_id', self::DEFAULT_GROUP_ID)->whereNull('deleted_at');
+                }),
+            ],
+            'date' => ['required', 'date'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'amount.min' => 'Nominal transaksi harus lebih dari Rp0.',
+            'description.required' => 'Keterangan transaksi ("What was it for?") wajib diisi.',
+            'category_coa_id.required' => 'Kategori akun wajib dipilih.',
+            'asset_coa_id.required' => 'Akun aset / sumber dana wajib dipilih.',
+        ]);
+
+        $validated['items'] = [
+            [
+                'amount' => (int) $validated['amount'],
+                'description' => trim((string) $validated['description']),
+            ],
+        ];
+
+        return $validated;
+    }
+
+    private function buildQuickDetails(array $validated, bool $withMarker = true): array
+    {
+        $coaMap = Coa::forGroup(self::DEFAULT_GROUP_ID)
+            ->whereIn('id', [(int) $validated['asset_coa_id'], (int) $validated['category_coa_id']])
+            ->get()
+            ->keyBy('id');
+
+        $assetCoa = $coaMap->get((int) $validated['asset_coa_id']);
+        $categoryCoa = $coaMap->get((int) $validated['category_coa_id']);
+
+        if (! $assetCoa || ! $categoryCoa) {
+            abort(422, 'Akun COA tidak ditemukan pada grup aktif.');
+        }
+
+        if ((int) $assetCoa->id === (int) $categoryCoa->id) {
+            abort(422, 'Akun aset dan kategori akun tidak boleh sama.');
+        }
+
+        $items = $validated['items'];
+        $totalAmt = (int) collect($items)->sum('amount');
+        $cleanNote = trim((string) ($validated['note'] ?? ''));
+        $baseNote = $cleanNote !== ''
+            ? $cleanNote
+            : (count($items) === 1
+                ? $items[0]['description']
+                : collect($items)->pluck('description')->implode(' | '));
+
+        $masterNote = $withMarker ? (self::QUICK_MARKER . $baseNote) : $baseNote;
+
+        $detailRows = [];
+        if ($validated['entry_type'] === 'expense') {
+            foreach ($items as $it) {
+                $amt = (int) $it['amount'];
+                $desc = (string) $it['description'];
+                $detailRows[] = [
+                    'coa_id' => $categoryCoa->id,
+                    'account_number' => $categoryCoa->number,
+                    'account_name' => $categoryCoa->name,
+                    'description' => $desc,
+                    'debit' => $amt,
+                    'credit' => 0,
+                ];
+                $detailRows[] = [
+                    'coa_id' => $assetCoa->id,
+                    'account_number' => $assetCoa->number,
+                    'account_name' => $assetCoa->name,
+                    'description' => $desc,
+                    'debit' => 0,
+                    'credit' => $amt,
+                ];
+            }
+        } else {
+            foreach ($items as $it) {
+                $amt = (int) $it['amount'];
+                $desc = (string) $it['description'];
+                $detailRows[] = [
+                    'coa_id' => $assetCoa->id,
+                    'account_number' => $assetCoa->number,
+                    'account_name' => $assetCoa->name,
+                    'description' => $desc,
+                    'debit' => $amt,
+                    'credit' => 0,
+                ];
+                $detailRows[] = [
+                    'coa_id' => $categoryCoa->id,
+                    'account_number' => $categoryCoa->number,
+                    'account_name' => $categoryCoa->name,
+                    'description' => $desc,
+                    'debit' => 0,
+                    'credit' => $amt,
+                ];
+            }
+        }
+
+        return [$assetCoa, $categoryCoa, $items, $totalAmt, $masterNote, $detailRows];
+    }
+
+    private function buildCoaSummary(AccountMutation $row): array
+    {
+        $debits = [];
+        $credits = [];
+
+        foreach ($row->details ?? [] as $detail) {
+            $debit = max(0, (int) ($detail->debit ?? 0));
+            $credit = max(0, (int) ($detail->credit ?? 0));
+
+            if ($debit <= 0 && $credit <= 0) {
+                continue;
+            }
+
+            $coaNum = (string) ($detail->account_number ?? optional($detail->coa)->number ?? '');
+            $coaName = (string) ($detail->account_name ?? optional($detail->coa)->name ?? 'Akun COA');
+            $key = ($coaNum !== '' ? $coaNum . '|' : '') . $coaName;
+
+            if ($debit > 0) {
+                if (! isset($debits[$key])) {
+                    $debits[$key] = [
+                        'number' => $coaNum,
+                        'name' => $coaName,
+                        'amount' => 0,
+                    ];
+                }
+                $debits[$key]['amount'] += $debit;
+            }
+
+            if ($credit > 0) {
+                if (! isset($credits[$key])) {
+                    $credits[$key] = [
+                        'number' => $coaNum,
+                        'name' => $coaName,
+                        'amount' => 0,
+                    ];
+                }
+                $credits[$key]['amount'] += $credit;
+            }
+        }
+
+        $formatList = function (array $map) {
+            return collect($map)
+                ->sortByDesc('amount')
+                ->values()
+                ->map(function ($item) {
+                    $label = $item['number'] !== ''
+                        ? ($item['number'] . ' — ' . $item['name'])
+                        : $item['name'];
+                    return [
+                        'number' => $item['number'],
+                        'name' => $item['name'],
+                        'label' => $label,
+                        'amount' => (int) $item['amount'],
+                        'formatted_amount' => 'Rp' . number_format((int) $item['amount'], 0, ',', '.'),
+                    ];
+                })
+                ->all();
+        };
+
+        return [
+            'debits' => $formatList($debits),
+            'credits' => $formatList($credits),
+        ];
     }
 
     private function validatePayload(Request $request): array
@@ -641,7 +881,7 @@ class AccountMutationController extends Controller
                 'number' => $mutation->voucher_number,
                 'date' => $mutation->date,
                 'coa_id' => $row['coa_id'],
-                'description' => $row['description'] ?: $mutation->note,
+                'description' => $row['description'] ?: $this->stripQuickMarker((string) ($mutation->note ?? '')),
                 'debit' => $row['debit'],
                 'credit' => $row['credit'],
                 'created_by' => $userId,
