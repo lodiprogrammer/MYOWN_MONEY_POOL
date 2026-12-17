@@ -182,13 +182,23 @@
                     @php
                         $expAmt = (int) (isset($exp['amount']) ? $exp['amount'] : 0);
                         $expDesc = !empty($exp['detail_note']) ? $exp['detail_note'] : (!empty($exp['master_note']) ? $exp['master_note'] : (isset($exp['label']) ? $exp['label'] : 'Pengeluaran'));
+                        $expDateOnly = !empty($exp['date']) ? substr((string) $exp['date'], 0, 10) : '';
+                        $expCreator = trim((string) ($exp['creator_name'] ?? ($exp['created_by_name'] ?? '')));
+                        $expUpdater = trim((string) ($exp['updater_name'] ?? ($exp['updated_by_name'] ?? '')));
+                        $expActorText = ($expUpdater !== '' && strcasecmp($expUpdater, $expCreator) !== 0)
+                            ? ($expCreator . ' · Update: ' . $expUpdater)
+                            : $expCreator;
                     @endphp
                     <div class="mp-activity-item">
                         <div class="mp-activity-left">
                             <span class="mp-activity-icon"><i class="fa fa-arrow-up"></i></span>
                             <div style="min-width:0;">
                                 <p class="mp-activity-code">{{ isset($exp['label']) ? $exp['label'] : 'Pengeluaran' }}</p>
-                                <p class="mp-activity-desc">{{ $expDesc }} {{ !empty($exp['date']) ? ('• ' . $exp['date']) : '' }}</p>
+                                <p class="mp-activity-desc">
+                                    {{ $expDesc }}
+                                    @if ($expDateOnly !== '') • {{ $expDateOnly }} @endif
+                                    @if ($expActorText !== '') • {{ $expActorText }} @endif
+                                </p>
                             </div>
                         </div>
                         <span class="mp-activity-amount">Rp{{ number_format($expAmt, 0, ',', '.') }}</span>
@@ -231,7 +241,7 @@
             </div>
 
             <input type="text" id="expenseSearchInput" class="mp-input" style="margin-bottom:10px;"
-                placeholder="Cari catatan, detail, akun, atau tanggal..." autocomplete="off">
+                placeholder="Cari catatan, voucher, akun pengeluaran, akun lawan, pembuat, atau tanggal..." autocomplete="off">
 
             <div id="expenseDetailList" class="mp-modal-list"></div>
         </div>
@@ -241,7 +251,20 @@
 @section('script')
 <script>
 (function ($) {
-    const { escapeHtml, formatRp } = window.mpShared;
+    const shared = window.mpShared || {};
+    const escapeHtml = shared.escapeHtml || function (val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    };
+    const formatRp = shared.formatRp || function (num) {
+        const n = Number(num) || 0;
+        return 'Rp' + n.toLocaleString('id-ID');
+    };
+
     const DONUT_SERIES = {!! json_encode($donutSeries) !!};
     const DONUT_LABELS = {!! json_encode($donutLabels) !!};
     const EXPENSE_ROWS = {!! json_encode($safeExpenseRows) !!};
@@ -253,23 +276,46 @@
     const POOL_TOTAL = {{ $poolVal }};
     const ASET_TOTAL = {{ $asetVal }};
 
-let activeSort = 'date_desc';
+    const DONUT_COLORS = ['#FFD8B9', '#C4F2FF', '#FFD6F1', '#CCFFAB', '#F6C69E', '#A3E4FA', '#F5B8E1'];
 
-    function normalizeSources(raw) {
+    let activeSort = 'date_desc';
+
+    function formatDateOnly(rawDate) {
+        if (!rawDate) return '-';
+        const str = String(rawDate).trim();
+        const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (match) return match[1];
+        return str.replace(/\s+\d{2}:\d{2}(:\d{2})?.*$/, '').trim() || '-';
+    }
+
+    function normalizeAccountList(raw) {
         if (!raw) return [];
         if (Array.isArray(raw)) {
-            return raw.map(function (s) {
-                if (typeof s === 'string') {
-                    return { label: s.trim(), amount: null };
+            return raw.map(function (item) {
+                if (typeof item === 'string') {
+                    const txt = item.trim();
+                    return txt ? { label: txt, amount: null } : null;
                 }
-                if (s && typeof s === 'object') {
-                    return {
-                        label: String(s.label || s.account_name || s.name || s.coa_name || 'Akun').trim(),
-                        amount: (s.amount !== undefined && s.amount !== null) ? Number(s.amount) : null
-                    };
+                if (item && typeof item === 'object') {
+                    const lbl = String(
+                        item.label ||
+                        item.account_label ||
+                        item.coa_label ||
+                        item.account_name ||
+                        item.name ||
+                        item.coa_name ||
+                        item.account_number ||
+                        ''
+                    ).trim();
+                    if (!lbl) return null;
+                    const amtRaw = (item.amount !== undefined && item.amount !== null)
+                        ? item.amount
+                        : ((item.debit !== undefined && item.debit !== null) ? item.debit : item.credit);
+                    const amt = (amtRaw !== undefined && amtRaw !== null && amtRaw !== '') ? Number(amtRaw) : null;
+                    return { label: lbl, amount: amt };
                 }
                 return null;
-            }).filter(function (x) { return x && x.label; });
+            }).filter(Boolean);
         }
         if (typeof raw === 'string' && raw.trim() !== '') {
             return [{ label: raw.trim(), amount: null }];
@@ -277,38 +323,95 @@ let activeSort = 'date_desc';
         return [];
     }
 
-    function resolveExpenseSources(row) {
+    function resolveExpenseAccount(row) {
+        if (!row || typeof row !== 'object') return [];
         const candidates = [
+            row.debits,
+            row.debit_accounts,
+            row.voucher_debits,
+            row.debit_label
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+            const list = normalizeAccountList(candidates[i]);
+            if (list.length > 0) return list;
+        }
+        const selfLabel = String(row.label || row.coa_label || row.account_name || 'Pengeluaran').trim();
+        return [{ label: selfLabel, amount: Number(row.amount) || null }];
+    }
+
+    function resolveCounterpartAccounts(row) {
+        if (!row || typeof row !== 'object') return [];
+        const candidates = [
+            row.credits,
+            row.credit_accounts,
+            row.voucher_credits,
+            row.counterparts,
+            row.counter_accounts,
             row.sources,
             row.credit_sources,
             row.funding_sources,
-            row.voucher_credits,
+            row.lawan,
             row.source_label,
             row.payment_source,
             row.counter_account
         ];
-
         for (let i = 0; i < candidates.length; i++) {
-            const list = normalizeSources(candidates[i]);
-            if (list.length > 0) {
-                return list;
-            }
+            const list = normalizeAccountList(candidates[i]);
+            if (list.length > 0) return list;
         }
         return [];
     }
 
-    function renderSourcesHtml(row) {
-        const sources = resolveExpenseSources(row);
-        if (!sources.length) return '';
+    function resolveInputAccountName(row) {
+        if (!row || typeof row !== 'object') return '-';
+        const candidates = [
+            row.creator_name,
+            row.created_by_name,
+            row.user_name,
+            row.input_by_name,
+            row.input_by,
+            row.author_name,
+            row.creator && (row.creator.name || row.creator.username),
+            row.user && (row.user.name || row.user.username),
+            row.created_by
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+            const val = candidates[i];
+            if (val !== undefined && val !== null && String(val).trim() !== '') {
+                return String(val).trim();
+            }
+        }
+        return '-';
+    }
 
-        const chips = sources.map(function (src) {
-            const amtPart = (src.amount !== null && !Number.isNaN(src.amount) && src.amount > 0)
-                ? (' <strong>' + escapeHtml(formatRp(src.amount)) + '</strong>')
-                : '';
-            return '<span class="mp-exp-source-chip"><i class="fa fa-share"></i>' + escapeHtml(src.label) + amtPart + '</span>';
-        }).join('');
+    function resolveUpdaterAccountName(row) {
+        if (!row || typeof row !== 'object') return '';
+        const candidates = [
+            row.updater_name,
+            row.updated_by_name,
+            row.editor_name,
+            row.modified_by_name,
+            row.updater && (row.updater.name || row.updater.username),
+            row.editor && (row.editor.name || row.editor.username)
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+            const val = candidates[i];
+            if (val !== undefined && val !== null && String(val).trim() !== '') {
+                return String(val).trim();
+            }
+        }
+        return '';
+    }
 
-        return '<div class="mp-exp-sources">' + chips + '</div>';
+    function formatActorSummary(row) {
+        const creator = resolveInputAccountName(row);
+        const updater = resolveUpdaterAccountName(row);
+        const isDifferentUpdater = updater !== '' && updater.toLowerCase() !== creator.toLowerCase();
+
+        if (isDifferentUpdater) {
+            return 'Input: ' + escapeHtml(creator) + ' · Update: ' + escapeHtml(updater);
+        }
+        return 'Input: ' + escapeHtml(creator);
     }
 
     function renderExpenseDetailList() {
@@ -317,17 +420,24 @@ let activeSort = 'date_desc';
 
         if (query) {
             items = items.filter(function (row) {
+                if (!row || typeof row !== 'object') return false;
                 const desc = String(row.detail_note || row.master_note || '').toLowerCase();
                 const lbl = String(row.label || '').toLowerCase();
-                const dt = String(row.date || '').toLowerCase();
+                const dt = formatDateOnly(row.date).toLowerCase();
                 const voucher = String(row.voucher_number || '').toLowerCase();
-                const srcText = resolveExpenseSources(row).map(function (s) { return s.label; }).join(' ').toLowerCase();
+                const creator = resolveInputAccountName(row).toLowerCase();
+                const updater = resolveUpdaterAccountName(row).toLowerCase();
+                const expAccText = resolveExpenseAccount(row).map(function (s) { return s.label; }).join(' ').toLowerCase();
+                const lawanText = resolveCounterpartAccounts(row).map(function (s) { return s.label; }).join(' ').toLowerCase();
 
                 return desc.includes(query) ||
                     lbl.includes(query) ||
                     dt.includes(query) ||
                     voucher.includes(query) ||
-                    srcText.includes(query);
+                    creator.includes(query) ||
+                    updater.includes(query) ||
+                    expAccText.includes(query) ||
+                    lawanText.includes(query);
             });
         }
 
@@ -335,15 +445,15 @@ let activeSort = 'date_desc';
             if (activeSort === 'amount_desc') {
                 const diffAmt = (Number(b.amount) || 0) - (Number(a.amount) || 0);
                 if (diffAmt !== 0) return diffAmt;
-                const db = String(b.date || '');
-                const da = String(a.date || '');
+                const db = formatDateOnly(b.date);
+                const da = formatDateOnly(a.date);
                 if (db !== da) return db.localeCompare(da);
                 return (Number(b.id) || 0) - (Number(a.id) || 0);
             }
 
             // Default: Tanggal DESC
-            const da = String(a.date || '');
-            const db = String(b.date || '');
+            const da = formatDateOnly(a.date);
+            const db = formatDateOnly(b.date);
             if (db !== da) return db.localeCompare(da);
             const idDiff = (Number(b.id) || 0) - (Number(a.id) || 0);
             if (idDiff !== 0) return idDiff;
@@ -359,20 +469,55 @@ let activeSort = 'date_desc';
 
         const html = items.map(function (row, idx) {
             const amt = Number(row.amount) || 0;
-            const lbl = row.label || 'Pengeluaran';
-            const note = row.detail_note || row.master_note || '-';
-            const dt = row.date || '';
-            const voucher = row.voucher_number ? (' · ' + row.voucher_number) : '';
-            const sourcesHtml = renderSourcesHtml(row);
+            const note = row.detail_note || row.master_note || row.label || '-';
+            const dt = formatDateOnly(row.date);
+            const voucher = row.voucher_number ? String(row.voucher_number).trim() : '';
+            const actorSummaryHtml = formatActorSummary(row);
 
-            return `<div class="mp-exp-row">
-                <div style="min-width:0; flex:1;">
-                    <div style="font-size:14px; font-weight:700; color:var(--mp-text);">#${idx + 1} · ${escapeHtml(note)}</div>
-                    <div style="font-size:12px; color:var(--mp-text-muted); margin-top:2px;">${escapeHtml(lbl)}${dt ? ' • ' + escapeHtml(dt) : ''}${escapeHtml(voucher)}</div>
-                    ${sourcesHtml}
+            const expAccounts = resolveExpenseAccount(row);
+            const lawanAccounts = resolveCounterpartAccounts(row);
+
+            const expChips = expAccounts.map(function (acc) {
+                const amtPart = (acc.amount !== null && !Number.isNaN(acc.amount) && acc.amount > 0)
+                    ? (' <strong>' + escapeHtml(formatRp(acc.amount)) + '</strong>')
+                    : '';
+                return '<span class="mp-mini-badge-debit"><i class="fa fa-arrow-up"></i> ' + escapeHtml(acc.label) + amtPart + '</span>';
+            }).join('');
+
+            const lawanChips = lawanAccounts.length > 0
+                ? lawanAccounts.map(function (acc) {
+                    const amtPart = (acc.amount !== null && !Number.isNaN(acc.amount) && acc.amount > 0)
+                        ? (' <strong>' + escapeHtml(formatRp(acc.amount)) + '</strong>')
+                        : '';
+                    return '<span class="mp-mini-badge-lawan"><i class="fa fa-exchange"></i> ' + escapeHtml(acc.label) + amtPart + '</span>';
+                }).join('')
+                : '<span class="mp-mini-badge-lawan"><i class="fa fa-exchange"></i> -</span>';
+
+            return `
+                <div class="mp-mini-mut-card">
+                    <div class="mp-mini-mut-top">
+                        <div style="min-width:0; flex:1;">
+                            <p class="mp-mini-mut-title">#${idx + 1} · ${escapeHtml(note)}</p>
+                            ${voucher ? '<p class="mp-mini-mut-voucher">' + escapeHtml(voucher) + '</p>' : ''}
+                        </div>
+                        <div class="mp-mini-mut-amt">${formatRp(amt)}</div>
+                    </div>
+                    <div class="mp-mini-mut-body">
+                        <div class="mp-mini-mut-line">
+                            <span style="color:var(--mp-text-muted); font-weight:700; min-width:54px;">Akun:</span>
+                            ${expChips}
+                        </div>
+                        <div class="mp-mini-mut-line">
+                            <span style="color:var(--mp-text-muted); font-weight:700; min-width:54px;">Lawan:</span>
+                            ${lawanChips}
+                        </div>
+                        <div class="mp-mini-mut-foot">
+                            <span class="mp-mini-mut-user"><i class="fa fa-user-o"></i> ${actorSummaryHtml}</span>
+                            <span><i class="fa fa-calendar-o"></i> ${escapeHtml(dt)}</span>
+                        </div>
+                    </div>
                 </div>
-                <div style="font-size:14px; font-weight:800; color:var(--mp-primary-ink); white-space:nowrap;">${formatRp(amt)}</div>
-            </div>`;
+            `;
         }).join('');
 
         $('#expenseDetailList').html(html);
@@ -387,8 +532,6 @@ let activeSort = 'date_desc';
         $('#expenseDetailModal').addClass('is-open');
         setTimeout(function () { $('#expenseSearchInput').focus(); }, 120);
     }
-
-    const DONUT_COLORS = ['#FFD8B9', '#C4F2FF', '#FFD6F1', '#CCFFAB', '#F6C69E', '#A3E4FA', '#F5B8E1'];
 
     function renderCustomDonutLegend(labels, series, totalSum) {
         const $leg = $('#doughnutCustomLegend');
@@ -502,7 +645,6 @@ let activeSort = 'date_desc';
         donutChart.render();
     }
 
-
     function closeExpenseModal() {
         $('#expenseDetailModal').removeClass('is-open');
     }
@@ -512,7 +654,7 @@ let activeSort = 'date_desc';
     $('#expenseDetailModal').on('click', function (e) { if (e.target === this) closeExpenseModal(); });
 
     $('.mp-sort-chip').on('click', function () {
-        activeSort = $(this).data('sort') || 'amount_desc';
+        activeSort = $(this).data('sort') || 'date_desc';
         $('.mp-sort-chip').removeClass('is-active');
         $(this).addClass('is-active');
         renderExpenseDetailList();

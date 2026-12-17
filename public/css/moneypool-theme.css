@@ -1579,3 +1579,426 @@ textarea.mp-input {
 .mp-exp-source-chip strong {
     font-weight: 800;
 }
+
+.mp-exp-meta {
+    font-size: 12px;
+    color: var(--mp-text-muted);
+    margin-top: 2px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.mp-exp-creator {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mp-text-soft);
+}
+
+.mp-exp-pairs {
+    margin-top: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mp-exp-pair-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.mp-exp-chip-debit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    background: var(--mp-accent-lime-bg);
+    color: var(--mp-accent-lime-ink);
+    border: 1px solid var(--mp-lime);
+}
+
+.mp-exp-chip-credit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    background: var(--mp-accent-sky-bg);
+    color: var(--mp-accent-sky-ink);
+    border: 1px solid var(--mp-sky);
+}
+
+/* =========================================================
+   DASHBOARD EXPENSE MINI CARDS (MUTATION INDEX MINI STYLE)
+   ========================================================= */
+.mp-mini-mut-card {
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    border-radius: 14px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(92, 51, 23, 0.04);
+    min-width: 0;
+}
+
+.mp-mini-mut-card:last-child {
+    margin-bottom: 0;
+}
+
+.mp-mini-mut-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--mp-border-subtle);
+}
+
+.mp-mini-mut-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--mp-text);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.mp-mini-mut-voucher {
+    margin: 3px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mp-text-muted);
+}
+
+.mp-mini-mut-amt {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--mp-primary-ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mp-mini-mut-body {
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+}
+
+.mp-mini-mut-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    line-height: 1.35;
+}
+
+.mp-mini-badge-debit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--mp-primary-soft-bg);
+    color: var(--mp-primary-ink);
+    border: 1px solid var(--mp-peach);
+}
+
+.mp-mini-badge-lawan {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--mp-accent-sky-bg);
+    color: var(--mp-accent-sky-ink);
+    border: 1px solid var(--mp-sky);
+}
+
+.mp-mini-mut-foot {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--mp-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mp-text-muted);
+}
+
+.mp-mini-mut-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--mp-text-soft);
+    font-weight: 700;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   FILTER BAR, SEARCH INPUT & FILTER CHIPS (COA & MUTATION)
+   ========================================================= */
+.mp-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.mp-search-wrap {
+    position: relative;
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.mp-search-wrap > i.fa,
+.mp-search-wrap > .fa {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mp-text-muted);
+    font-size: 14px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.mp-search-input {
+    width: 100%;
+    height: 42px;
+    padding: 8px 14px 8px 38px;
+    border-radius: 999px;
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+    color: var(--mp-text);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(92, 51, 23, 0.04);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mp-search-input:focus {
+    border-color: var(--mp-primary);
+    box-shadow: 0 0 0 3px var(--mp-primary-soft-bg);
+}
+
+.mp-filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.mp-filter-chips::-webkit-scrollbar {
+    display: none;
+}
+
+.mp-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+    color: var(--mp-text-soft);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.mp-chip-btn:hover {
+    background: var(--mp-surface-soft);
+    color: var(--mp-text);
+}
+
+.mp-chip-btn.is-active {
+    background: var(--mp-primary-soft-bg);
+    color: var(--mp-primary-ink);
+    border-color: var(--mp-primary);
+    box-shadow: 0 2px 6px rgba(230, 169, 122, 0.22);
+}
+
+@media (max-width: 575.98px) {
+    .mp-filter-bar .mp-search-wrap {
+        flex: 1 1 100%;
+    }
+}
+
+/* =========================================================
+   FORM GRID, CHECKBOX & ACTIONS (COA FORM & SHEETS)
+   ========================================================= */
+.mp-form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0 12px;
+}
+
+@media (min-width: 640px) {
+    .mp-form-grid--2 {
+        grid-template-columns: 5fr 7fr;
+    }
+    .mp-form-grid--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.mp-form-alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+
+.mp-form-alert.is-error {
+    background: var(--mp-danger-bg, #fee2e2);
+    color: var(--mp-danger-ink, #b91c1c);
+    border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.mp-field-error {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mp-danger-ink, #b91c1c);
+}
+
+.mp-input.is-invalid,
+.mp-select.is-invalid {
+    border-color: #dc2626;
+}
+
+/* =========================================================
+   CUSTOM PASTEL SELECT / DROPDOWN (.mp-select)
+   ========================================================= */
+select.mp-select,
+.mp-select {
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding: 0 38px 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--mp-border, #e7d8c9);
+    background-color: var(--mp-surface, #ffffff);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 14px 14px;
+    color: var(--mp-text, #1e293b);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    box-shadow: 0 2px 8px rgba(92, 51, 23, 0.04);
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+select.mp-select::-ms-expand,
+.mp-select::-ms-expand {
+    display: none;
+}
+
+select.mp-select:hover,
+.mp-select:hover {
+    border-color: var(--mp-primary, #E6A97A);
+}
+
+select.mp-select:focus,
+.mp-select:focus {
+    border-color: var(--mp-primary, #E6A97A);
+    box-shadow: 0 0 0 3px var(--mp-primary-soft-bg, rgba(230, 169, 122, 0.22));
+    background-color: #ffffff;
+}
+
+select.mp-select option,
+.mp-select option {
+    background-color: #ffffff;
+    color: var(--mp-text, #1e293b);
+    font-weight: 600;
+}
+
+.mp-check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-text);
+    cursor: pointer;
+    user-select: none;
+}
+
+.mp-check-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--mp-primary, #E6A97A);
+    cursor: pointer;
+}
+
+.mp-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.mp-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 12px;
+    background: var(--mp-surface-soft);
+    color: var(--mp-text-soft);
+    border: 1px solid var(--mp-border);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mp-btn-cancel:hover {
+    background: var(--mp-border-subtle);
+    color: var(--mp-text);
+    text-decoration: none;
+}

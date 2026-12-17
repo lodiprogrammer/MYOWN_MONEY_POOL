@@ -116,10 +116,6 @@ class DashboardController extends Controller
             $hasMasterSoftDelete = $hasMasterTable && Schema::hasColumn('account_mutations', 'deleted_at');
             $hasDetailSoftDelete = $hasDetailTable && Schema::hasColumn('account_mutation_details', 'deleted_at');
 
-            // Join langsung sesuai konsep:
-            // LEFT JOIN account_mutations am ON am.id = je.account_mutation_id
-            // LEFT JOIN account_mutation_details amd ON amd.account_mutation_id = am.id
-            //   AND amd.coa_id = je.coa_id AND amd.debit = je.debit AND amd.credit = je.credit
             $applyDirectMutationJoins = function ($query) use (
                 $jeTable,
                 $hasMasterTable,
@@ -154,65 +150,59 @@ class DashboardController extends Controller
                 ? 'am.note as master_note'
                 : DB::raw("'' as master_note");
 
+            $voucherNumberSelect = ($hasMasterTable && $hasJeMasterFk && Schema::hasColumn('account_mutations', 'voucher_number'))
+                ? 'am.voucher_number as voucher_number'
+                : DB::raw("'' as voucher_number");
+
             $detailNoteSelect = ($hasDetailTable && $hasJeMasterFk && Schema::hasColumn('account_mutation_details', 'description'))
                 ? 'amd.description as detail_note'
                 : DB::raw("'' as detail_note");
 
+            $mutCreatorCol = null;
+            $mutUpdaterCol = null;
+            if ($hasMasterTable && $hasJeMasterFk) {
+                foreach (['created_by', 'user_id'] as $col) {
+                    if (Schema::hasColumn('account_mutations', $col)) {
+                        $mutCreatorCol = 'am.' . $col;
+                        break;
+                    }
+                }
+                foreach (['updated_by', 'modified_by', 'edited_by'] as $col) {
+                    if (Schema::hasColumn('account_mutations', $col)) {
+                        $mutUpdaterCol = 'am.' . $col;
+                        break;
+                    }
+                }
+            }
+            $mutCreatorSelect = $mutCreatorCol
+                ? ($mutCreatorCol . ' as mut_creator_id')
+                : DB::raw('NULL as mut_creator_id');
+            $mutUpdaterSelect = $mutUpdaterCol
+                ? ($mutUpdaterCol . ' as mut_updater_id')
+                : DB::raw('NULL as mut_updater_id');
+
+            $jeCreatorCol = null;
+            $jeUpdaterCol = null;
+            foreach (['created_by', 'user_id'] as $col) {
+                if (Schema::hasColumn($jeTable, $col)) {
+                    $jeCreatorCol = $jeTable . '.' . $col;
+                    break;
+                }
+            }
+            foreach (['updated_by', 'modified_by', 'edited_by'] as $col) {
+                if (Schema::hasColumn($jeTable, $col)) {
+                    $jeUpdaterCol = $jeTable . '.' . $col;
+                    break;
+                }
+            }
+            $jeCreatorSelect = $jeCreatorCol
+                ? ($jeCreatorCol . ' as je_creator_id')
+                : DB::raw('NULL as je_creator_id');
+            $jeUpdaterSelect = $jeUpdaterCol
+                ? ($jeUpdaterCol . ' as je_updater_id')
+                : DB::raw('NULL as je_updater_id');
+
             // 1. Saldo Akhir per COA s.d. akhir bulan terpilih (Kas 1.01.xx & Pools 1.02.xx)
-            // Dihitung dari baris jurnal unik (je.id) agar tidak dobel jika LEFT JOIN ke amd menghasilkan >1 baris
-            $assetQuery = JournalEntry::query()
-                ->join('coas', $jeTable . '.coa_id', '=', 'coas.id');
-            $applyDirectMutationJoins($assetQuery);
-
-            $assetRows = $assetQuery
-                ->where($jeTable . '.household_group_id', $groupId)
-                ->whereDate($jeTable . '.date', '<=', $endOfSelectedMonth)
-                ->where(function ($q) {
-                    $q->where('coas.number', 'like', '1.01.%')
-                        ->orWhere('coas.number', 'like', '1.02.%');
-                })
-                ->select(
-                    'coas.id as coa_id',
-                    'coas.number',
-                    'coas.name',
-                    'coas.normal_balance',
-                    DB::raw('COALESCE(SUM(DISTINCT CASE WHEN 1=1 THEN ' . $jeTable . '.debit END), 0)'),
-                    DB::raw('SUM(CASE WHEN rn = 1 THEN debit_val ELSE 0 END) as total_debit'),
-                    DB::raw('SUM(CASE WHEN rn = 1 THEN credit_val ELSE 0 END) as total_credit')
-                );
-
-            // Pakai subquery per je.id agar debit/credit per jurnal unik sebelum dijumlahkan per COA
-            $uniqueJeSub = DB::table($jeTable . ' as je_u')
-                ->where('je_u.household_group_id', $groupId)
-                ->whereDate('je_u.date', '<=', $endOfSelectedMonth)
-                ->select(
-                    'je_u.id as je_id',
-                    'je_u.coa_id',
-                    'je_u.debit as debit_val',
-                    'je_u.credit as credit_val'
-                );
-
-            $assetRows = JournalEntry::query()
-                ->join('coas', $jeTable . '.coa_id', '=', 'coas.id')
-                ->where($jeTable . '.household_group_id', $groupId)
-                ->whereDate($jeTable . '.date', '<=', $endOfSelectedMonth)
-                ->where(function ($q) {
-                    $q->where('coas.number', 'like', '1.01.%')
-                        ->orWhere('coas.number', 'like', '1.02.%');
-                })
-                ->select(
-                    'coas.id as coa_id',
-                    'coas.number',
-                    'coas.name',
-                    'coas.normal_balance',
-                    DB::raw('COALESCE(SUM(' . $jeTable . '.debit), 0) as raw_debit'),
-                    DB::raw('COALESCE(SUM(' . $jeTable . '.credit), 0) as raw_credit')
-                )
-                ->groupBy('coas.id', 'coas.number', 'coas.name', 'coas.normal_balance')
-                ->orderBy('coas.number')
-                ->get();
-
-            // Jika ada fan-out dari LEFT JOIN amd pada journal_entries yang sama, deduplikasi per je.id untuk saldo COA
             $coaJournalSums = [];
             $dedupQuery = JournalEntry::query()
                 ->join('coas', $jeTable . '.coa_id', '=', 'coas.id');
@@ -290,7 +280,7 @@ class DashboardController extends Controller
             $assetAccounts = array_merge($cashAccounts, $poolAccounts);
             $totalAssetBalance = $totalCashBalance + $totalPoolBalance;
 
-            // 2. Ringkasan mutasi bulan terpilih + History Pengeluaran per detail (pakai join langsung am & amd)
+            // 2. Ringkasan mutasi bulan terpilih + History Pengeluaran per detail
             $monthQuery = JournalEntry::query()
                 ->join('coas', $jeTable . '.coa_id', '=', 'coas.id');
             $applyDirectMutationJoins($monthQuery);
@@ -305,24 +295,106 @@ class DashboardController extends Controller
                     'coas.name',
                     'coas.type',
                     $masterNoteSelect,
-                    $detailNoteSelect
+                    $voucherNumberSelect,
+                    $detailNoteSelect,
+                    $mutCreatorSelect,
+                    $mutUpdaterSelect,
+                    $jeCreatorSelect,
+                    $jeUpdaterSelect
                 )
                 ->orderByDesc($jeTable . '.date')
                 ->orderByDesc($jeTable . '.id')
                 ->get();
+
+            // Deduplikasi baris jurnal bulan terpilih per je.id agar LEFT JOIN ke amd tidak menggandakan
+            $uniqueMonthRows = [];
+            $seenMonthJeIds = [];
+            $involvedUserIds = [];
+
+            foreach ($currentMonthRows as $r) {
+                $jeId = (int) ($r->id ?? 0);
+                if ($jeId > 0) {
+                    if (isset($seenMonthJeIds[$jeId])) {
+                        continue;
+                    }
+                    $seenMonthJeIds[$jeId] = true;
+                }
+                $uniqueMonthRows[] = $r;
+
+                $cUid = (int) ($r->mut_creator_id ?? ($r->je_creator_id ?? 0));
+                $uUid = (int) ($r->mut_updater_id ?? ($r->je_updater_id ?? 0));
+                if ($cUid > 0) {
+                    $involvedUserIds[$cUid] = true;
+                }
+                if ($uUid > 0) {
+                    $involvedUserIds[$uUid] = true;
+                }
+            }
+
+            // Ambil nama akun input & update dari tabel users
+            $userNamesMap = [];
+            if (!empty($involvedUserIds) && Schema::hasTable('users')) {
+                $uQuery = DB::table('users')->whereIn('id', array_keys($involvedUserIds));
+                if (Schema::hasColumn('users', 'deleted_at')) {
+                    $uQuery->whereNull('deleted_at');
+                }
+                $uRows = $uQuery->select('id', 'name', 'username')->get();
+                foreach ($uRows as $ur) {
+                    $display = trim((string) ($ur->name ?? '')) ?: trim((string) ($ur->username ?? ''));
+                    if ($display !== '') {
+                        $userNamesMap[(int) $ur->id] = $display;
+                    }
+                }
+            }
+
+            // Kelompokkan seluruh baris KREDIT (akun lawan) per account_mutation_id
+            $creditsByMutationId = [];
+            foreach ($uniqueMonthRows as $r) {
+                $mutId = (int) ($r->account_mutation_id ?? 0);
+                $credit = (int) ($r->credit ?? 0);
+                if ($mutId <= 0 || $credit <= 0) {
+                    continue;
+                }
+
+                $cNumber = trim((string) ($r->number ?? ''));
+                $cName = trim((string) ($r->name ?? 'Akun'));
+                $cLabel = $cNumber !== '' ? ($cNumber . ' — ' . $cName) : $cName;
+                $cKey = ($cNumber !== '' ? $cNumber . '|' : '') . $cName;
+
+                if (!isset($creditsByMutationId[$mutId])) {
+                    $creditsByMutationId[$mutId] = [];
+                }
+                if (!isset($creditsByMutationId[$mutId][$cKey])) {
+                    $creditsByMutationId[$mutId][$cKey] = [
+                        'label' => $cLabel,
+                        'amount' => 0,
+                    ];
+                }
+                $creditsByMutationId[$mutId][$cKey]['amount'] += $credit;
+            }
 
             $chartMap = [];
             $seenIncomeIds = [];
             $seenExpenseIds = [];
             $seenPoolAllocIds = [];
 
-            foreach ($currentMonthRows as $r) {
+            foreach ($uniqueMonthRows as $r) {
                 $jeId = (int) ($r->id ?? 0);
+                $mutId = (int) ($r->account_mutation_id ?? 0);
                 $number = (string) ($r->number ?? '');
                 $name = (string) ($r->name ?? '');
                 $type = (string) ($r->type ?? '');
                 $debit = (int) ($r->debit ?? 0);
                 $credit = (int) ($r->credit ?? 0);
+
+                $cUid = (int) ($r->mut_creator_id ?? ($r->je_creator_id ?? 0));
+                $uUid = (int) ($r->mut_updater_id ?? ($r->je_updater_id ?? 0));
+                $creatorName = $userNamesMap[$cUid] ?? '-';
+                $updaterName = $uUid > 0 ? ($userNamesMap[$uUid] ?? '') : '';
+
+                $rawDate = (string) ($r->date ?? '');
+                $dateOnly = $rawDate !== '' ? substr($rawDate, 0, 10) : '';
+                $voucherNumber = trim((string) ($r->voucher_number ?? ''));
 
                 if ($type === 'income') {
                     if ($jeId === 0 || !isset($seenIncomeIds[$jeId])) {
@@ -351,12 +423,46 @@ class DashboardController extends Controller
                         }
                     }
 
+                    // Susun akun lawan (kredit) pada voucher/mutasi yang sama
+                    $counterparts = [];
+                    if ($mutId > 0 && isset($creditsByMutationId[$mutId]) && $val > 0) {
+                        $mutCreditList = array_values($creditsByMutationId[$mutId]);
+                        $totalMutCredit = array_sum(array_column($mutCreditList, 'amount'));
+
+                        if ($totalMutCredit > 0) {
+                            foreach ($mutCreditList as $mc) {
+                                $share = (int) round(((int) $mc['amount'] / $totalMutCredit) * $val);
+                                if ($share > 0) {
+                                    $counterparts[] = [
+                                        'label' => $mc['label'],
+                                        'amount' => $share,
+                                    ];
+                                }
+                            }
+                        }
+                    }
+
                     $expenseBreakdown[] = [
-                        'date' => (string) ($r->date ?? ''),
+                        'id' => $jeId,
+                        'mutation_id' => $mutId,
+                        'voucher_number' => $voucherNumber,
+                        'date' => $dateOnly,
                         'label' => $label,
                         'amount' => $val,
                         'master_note' => (string) ($r->master_note ?? ''),
                         'detail_note' => (string) ($r->detail_note ?? ''),
+                        'debits' => [
+                            [
+                                'label' => $label,
+                                'amount' => max(0, $val),
+                            ],
+                        ],
+                        'credits' => $counterparts,
+                        'sources' => $counterparts,
+                        'creator_name' => $creatorName,
+                        'created_by_name' => $creatorName,
+                        'updater_name' => $updaterName,
+                        'updated_by_name' => $updaterName,
                     ];
                 } elseif (str_starts_with($number, '1.02.')) {
                     if ($jeId === 0 || !isset($seenPoolAllocIds[$jeId])) {

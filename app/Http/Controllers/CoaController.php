@@ -3,21 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Coa;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Illuminate\Http\JsonResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class CoaController extends Controller
 {
     private const DEFAULT_GROUP_ID = 1;
 
-    /**
-     * Halaman index — hanya render view + filter UI.
-     * Tidak lagi memuat data COA (data dimuat via AJAX ke coa.data).
-     */
     public function index(Request $request): View
     {
         return view('coa.index', [
@@ -26,10 +22,12 @@ class CoaController extends Controller
                 route('dashboard') => 'Dashboard',
                 'COA',
             ],
-            'filters' => $request->only(['search', 'type']),
+            'filters' => [
+                'search' => $request->input('search_value', $request->input('search', '')),
+                'type' => $request->input('type', ''),
+            ],
         ]);
     }
-
 
     public function data(Request $request): JsonResponse
     {
@@ -41,41 +39,54 @@ class CoaController extends Controller
                 'updater:id,name,username',
             ]);
 
-        if ($request->filled('search') && is_array($request->input('search')) && ! empty($request->input('search.value'))) {
-            $term = trim((string) $request->input('search.value'));
-            $query->where(function ($sub) use ($term) {
-                $sub->where('number', 'like', "%{$term}%")
-                    ->orWhere('name', 'like', "%{$term}%");
+        $searchTerm = '';
+        if ($request->filled('search_value')) {
+            $searchTerm = trim((string) $request->input('search_value'));
+        } elseif ($request->filled('search')) {
+            $rawSearch = $request->input('search');
+            if (is_array($rawSearch) && ! empty($rawSearch['value'])) {
+                $searchTerm = trim((string) $rawSearch['value']);
+            } elseif (is_string($rawSearch)) {
+                $searchTerm = trim($rawSearch);
+            }
+        }
+
+        if ($searchTerm !== '') {
+            $query->where(function ($sub) use ($searchTerm) {
+                $sub->where('number', 'like', "%{$searchTerm}%")
+                    ->orWhere('name', 'like', "%{$searchTerm}%");
             });
         }
 
         if ($request->filled('type')) {
-            $query->where('type', $request->string('type'));
+            $query->where('type', (string) $request->input('type'));
         }
+
+        $query->orderBy('number')->orderBy('id');
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
             ->editColumn('number', fn (Coa $coa) => e($coa->number))
             ->editColumn('name', function (Coa $coa) {
                 $group = $coa->group_id
-                    ? '<span class="text-muted" style="font-size:.75rem;">Group #' . e($coa->group_id) . ' · ' . e(strtoupper($coa->normal_balance)) . '</span>'
-                    : '';
+                    ? '<span class="text-muted" style="font-size:.75rem;">Group #' . e($coa->group_id) . ' · ' . e(strtoupper((string) $coa->normal_balance)) . '</span>'
+                    : '<span class="text-muted" style="font-size:.75rem;">' . e(strtoupper((string) $coa->normal_balance)) . '</span>';
                 return '<div class="font-weight-semibold">' . e($coa->name) . '</div>' . $group;
             })
-            ->editColumn('type', fn (Coa $coa) => '<span class="badge badge-pill px-2 py-1" style="background:#e0f2fe;color:#0284c7;">' . e(ucfirst($coa->type)) . '</span>')
+            ->editColumn('type', fn (Coa $coa) => '<span class="badge badge-pill px-2 py-1" style="background:#e0f2fe;color:#0284c7;">' . e(ucfirst((string) $coa->type)) . '</span>')
             ->editColumn('is_active', function (Coa $coa) {
                 return $coa->is_active
                     ? '<span class="badge badge-pill px-2 py-1" style="background:#d1fae5;color:#059669;">Aktif</span>'
                     : '<span class="badge badge-pill px-2 py-1" style="background:#f1f5f9;color:#64748b;">Nonaktif</span>';
             })
             ->addColumn('creator_info', function (Coa $coa) {
-                $name = e($coa->creator->name ?? 'Sistem');
+                $name = e($coa->creator->name ?? ($coa->creator->username ?? 'Sistem'));
                 $time = $coa->created_at ? $coa->created_at->format('d M Y H:i') : '-';
                 return '<div class="font-weight-semibold">' . $name . '</div>'
                     . '<div class="text-muted" style="font-size:.75rem;"><i class="fa fa-clock-o mr-1"></i>' . $time . '</div>';
             })
             ->addColumn('updater_info', function (Coa $coa) {
-                $name = e($coa->updater->name ?? ($coa->creator->name ?? 'Sistem'));
+                $name = e($coa->updater->name ?? ($coa->updater->username ?? ($coa->creator->name ?? 'Sistem')));
                 $time = $coa->updated_at ? $coa->updated_at->format('d M Y H:i') : '-';
                 return '<div class="font-weight-semibold">' . $name . '</div>'
                     . '<div class="text-muted" style="font-size:.75rem;"><i class="fa fa-clock-o mr-1"></i>' . $time . '</div>';
@@ -106,7 +117,7 @@ class CoaController extends Controller
 
     public function logs(Coa $coa): JsonResponse
     {
-        abort_unless($coa->household_group_id === self::DEFAULT_GROUP_ID, 404);
+        abort_unless((int) $coa->household_group_id === self::DEFAULT_GROUP_ID, 404);
 
         $logs = $coa->logs()
             ->with('user:id,name,username')
@@ -114,7 +125,7 @@ class CoaController extends Controller
             ->get()
             ->map(fn ($log) => [
                 'action' => $log->action,
-                'user_name' => $log->user->name ?? 'Sistem',
+                'user_name' => $log->user->name ?? ($log->user->username ?? 'Sistem'),
                 'user_username' => $log->user->username ?? null,
                 'time' => $log->created_at ? $log->created_at->format('d M Y H:i:s') : '-',
                 'changes' => $log->changes ?? [],
