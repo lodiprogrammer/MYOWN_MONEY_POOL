@@ -1,91 +1,307 @@
 :root,
-[data-mp-theme="pastel-peach"] {
-    /* Palette dari referensi gambar */
-    --mp-peach: #FFD8B9;
-    --mp-sky: #C4F2FF;
-    --mp-pink: #FFD6F1;
-    --mp-lime: #CCFFAB;
+/* =========================================================
+   TEMA GOJO YOUNG — warm ivory & soft terracotta
+   ========================================================= */
+[data-mp-theme="gojo-young"] {
+    --mp-peach: #F7DFC4;
+    --mp-sky: #E4EBF0;
+    --mp-pink: #F2E3E0;
+    --mp-lime: #EAEDE3;
 
-    /* Surface & Text */
-    --mp-bg: #FFF9F4;
+    --mp-bg: #F8F7F3;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FFFDFB;
-    --mp-border: #F1E3D8;
-    --mp-border-subtle: #F3ECE7;
-    --mp-text: #1E293B;
-    --mp-text-muted: #64748B;
-    --mp-text-soft: #475569;
+    --mp-surface-soft: #FBFAF7;
+    --mp-border: #E0DBD2;
+    --mp-border-subtle: #EFECE5;
+    --mp-text: #332D29;
+    --mp-text-muted: #6B635C;
+    --mp-text-soft: #4E4741;
 
-    /* Primary & Accent Tokens */
-    --mp-primary-start: #FFE3CC;
-    --mp-primary: #FFD8B9;
-    --mp-primary-strong: #E6A97A;
-    --mp-primary-ink: #5C3317;
-    --mp-primary-soft-bg: #FFF1E6;
+    --mp-primary-start: #E89A86;
+    --mp-primary: #DF8872;
+    --mp-primary-strong: #C9745E;
+    --mp-primary-ink: #3A211A;
+    --mp-primary-soft-bg: #FAE8E2;
 
-    --mp-accent-sky-bg: #E6F8FF;
-    --mp-accent-sky-ink: #0F4C64;
+    --mp-accent-sky-bg: #F1EDF2;
+    --mp-accent-sky-ink: #4A3D4E;
 
-    --mp-accent-pink-bg: #FFEBF7;
-    --mp-accent-pink-ink: #6E2554;
+    --mp-accent-pink-bg: #FAEDE0;
+    --mp-accent-pink-ink: #70472B;
 
-    --mp-accent-lime-bg: #ECFFE0;
-    --mp-accent-lime-ink: #2B5917;
+    --mp-accent-lime-bg: #EEF0E8;
+    --mp-accent-lime-ink: #3E493B;
 
-    /* Hero & Shadows */
-    --mp-hero-start: #FFFDFB;
-    --mp-hero-mid: #FFEBD9;
-    --mp-hero-end: #FFD8B9;
-    --mp-shadow-card: 0 4px 14px rgba(92, 51, 23, 0.05);
-    --mp-shadow-btn: 0 6px 16px rgba(230, 169, 122, 0.28);
-    --mp-focus-ring: rgba(230, 169, 122, 0.28);
+    --mp-hero-start: #FEFDFB;
+    --mp-hero-mid: #FAF3EA;
+    --mp-hero-end: #F2DFCC;
+    --mp-shadow-card: 0 10px 26px rgba(51, 45, 41, 0.10);
+    --mp-shadow-btn: 0 6px 16px rgba(223, 136, 114, 0.22);
+    --mp-focus-ring: rgba(223, 136, 114, 0.18);
 
-    /* Status & Danger */
     --mp-danger-bg: #FEE2E2;
     --mp-danger-border: #FECACA;
     --mp-danger-ink: #B91C1C;
+
+    --mp-theme-banner-img: url('/image_theme/GojoSatoruYoung.png');
+    --mp-art-scale: 1;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
 }
 
-/* Tema alternatif: Warm Amber (kalau sewaktu-waktu ingin balik ke amber) */
-[data-mp-theme="amber"] {
-    --mp-peach: #FDE68A;
-    --mp-sky: #BAE6FD;
-    --mp-pink: #FBCFE8;
-    --mp-lime: #D1FAE5;
+/* =========================================================
+   TEMA GOJO (MURASAKI) — soft lavender pastel
+   ========================================================= */
+[data-mp-theme="gojo"] {
+    --mp-peach: #D6CCF2;
+    --mp-sky: #E6E1FB;
+    --mp-pink: #EFE4FC;
+    --mp-lime: #E6DFFD;
 
-    --mp-bg: #F5F5F4;
+    --mp-bg: #F3F4FB;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FAFAF9;
-    --mp-border: #E7E5E4;
-    --mp-border-subtle: #F1F5F9;
-    --mp-text: #1E293B;
-    --mp-text-muted: #64748B;
-    --mp-text-soft: #475569;
+    --mp-surface-soft: #F9FAFE;
+    --mp-border: #D6CFF0;
+    --mp-border-subtle: #EAE7F7;
+    --mp-text: #38345C;
+    --mp-text-muted: #716C9C;
+    --mp-text-soft: #4E497B;
 
-    --mp-primary-start: #FBBF24;
-    --mp-primary: #F59E0B;
-    --mp-primary-strong: #D97706;
-    --mp-primary-ink: #FFFFFF;
-    --mp-primary-soft-bg: #FEF3C7;
+    --mp-primary-start: #BCA4FB;
+    --mp-primary: #A88BF6;
+    --mp-primary-strong: #9272E8;
+    --mp-primary-ink: #2E2852;
+    --mp-primary-soft-bg: #F0EAFC;
 
-    --mp-accent-sky-bg: #E0F2FE;
-    --mp-accent-sky-ink: #0369A1;
+    --mp-accent-sky-bg: #F0ECFD;
+    --mp-accent-sky-ink: #3B3466;
 
-    --mp-accent-pink-bg: #FCE7F3;
-    --mp-accent-pink-ink: #9D174D;
+    --mp-accent-pink-bg: #F7F0FF;
+    --mp-accent-pink-ink: #5A2A9E;
 
-    --mp-accent-lime-bg: #D1FAE5;
-    --mp-accent-lime-ink: #065F46;
+    --mp-accent-lime-bg: #ECE6FC;
+    --mp-accent-lime-ink: #38345C;
 
-    --mp-hero-start: #FFFBEB;
-    --mp-hero-mid: #FEF3C7;
-    --mp-hero-end: #FDE68A;
-    --mp-shadow-card: 0 3px 12px rgba(15, 23, 42, 0.04);
-    --mp-shadow-btn: 0 8px 18px rgba(217, 119, 6, 0.25);
-    --mp-focus-ring: rgba(217, 119, 6, 0.16);
+    --mp-hero-start: #F4F5FC;
+    --mp-hero-mid: #E8E2FA;
+    --mp-hero-end: #D6CCF2;
+    --mp-shadow-card: 0 10px 26px rgba(56, 52, 92, 0.10);
+    --mp-shadow-btn: 0 6px 16px rgba(168, 139, 246, 0.22);
+    --mp-focus-ring: rgba(168, 139, 246, 0.20);
+
+    --mp-danger-bg: #FEE2E2;
+    --mp-danger-border: #FECACA;
+    --mp-danger-ink: #B91C1C;
+
+    --mp-theme-banner-img: url('/image_theme/SatoruGojo.png');
+    --mp-art-scale: 0.96;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
 }
 
-* {
+/* =========================================================
+   TEMA EREN — soft earthy sand & warm charcoal
+   ========================================================= */
+[data-mp-theme="eren"] {
+    --mp-peach: #E2BE96;
+    --mp-sky: #C4D3D9;
+    --mp-pink: #D8C3B4;
+    --mp-lime: #CBCBB8;
+
+    --mp-bg: #F6F4EF;
+    --mp-surface: #FFFFFF;
+    --mp-surface-soft: #FAF9F6;
+    --mp-border: #DDD7CC;
+    --mp-border-subtle: #ECE8E0;
+    --mp-text: #302B27;
+    --mp-text-muted: #68615A;
+    --mp-text-soft: #48423C;
+
+    --mp-primary-start: #857A72;
+    --mp-primary: #6E645C;
+    --mp-primary-strong: #574E47;
+    --mp-primary-ink: #2A2521;
+    --mp-primary-soft-bg: #EFECE7;
+
+    --mp-accent-sky-bg: #E4EDF1;
+    --mp-accent-sky-ink: #2B424C;
+
+    --mp-accent-pink-bg: #F2E7DE;
+    --mp-accent-pink-ink: #684430;
+
+    --mp-accent-lime-bg: #ECECE2;
+    --mp-accent-lime-ink: #414A36;
+
+    --mp-hero-start: #FCFBF8;
+    --mp-hero-mid: #F1EEE7;
+    --mp-hero-end: #DDD6CA;
+    --mp-shadow-card: 0 10px 26px rgba(48, 43, 39, 0.10);
+    --mp-shadow-btn: 0 6px 16px rgba(110, 100, 92, 0.22);
+    --mp-focus-ring: rgba(110, 100, 92, 0.18);
+
+    --mp-danger-bg: #FEE2E2;
+    --mp-danger-border: #FECACA;
+    --mp-danger-ink: #B91C1C;
+
+    --mp-theme-banner-img: url('/image_theme/ErenYeager.png');
+    --mp-art-scale: 1;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
+}
+
+/* =========================================================
+   TEMA CYBER-RED — soft coral & warm tactical neutrals
+   ========================================================= */
+[data-mp-theme="cyber-red"] {
+    --mp-peach: #F6BC63;
+    --mp-sky: #C6D1DA;
+    --mp-pink: #F7C6C9;
+    --mp-lime: #E3D6C3;
+
+    --mp-bg: #F7F5F2;
+    --mp-surface: #FFFFFF;
+    --mp-surface-soft: #FBFAF8;
+    --mp-border: #DDD7D0;
+    --mp-border-subtle: #ECE8E2;
+    --mp-text: #2A2B30;
+    --mp-text-muted: #65646A;
+    --mp-text-soft: #444349;
+
+    --mp-primary-start: #F0717D;
+    --mp-primary: #E35D6B;
+    --mp-primary-strong: #C94655;
+    --mp-primary-ink: #351418;
+    --mp-primary-soft-bg: #FCE6E8;
+
+    --mp-accent-sky-bg: #E9EFF3;
+    --mp-accent-sky-ink: #2E3F4B;
+
+    --mp-accent-pink-bg: #FCE8EA;
+    --mp-accent-pink-ink: #81222E;
+
+    --mp-accent-lime-bg: #F8EDD8;
+    --mp-accent-lime-ink: #64451A;
+
+    --mp-hero-start: #FCFAF8;
+    --mp-hero-mid: #F5ECE8;
+    --mp-hero-end: #EBD2CC;
+    --mp-shadow-card: 0 10px 26px rgba(42, 43, 48, 0.10);
+    --mp-shadow-btn: 0 6px 16px rgba(227, 93, 107, 0.22);
+    --mp-focus-ring: rgba(227, 93, 107, 0.18);
+
+    --mp-danger-bg: #FEE2E2;
+    --mp-danger-border: #FECACA;
+    --mp-danger-ink: #B91C1C;
+
+    --mp-theme-banner-img: url('/image_theme/CyberRed.png');
+    --mp-art-scale: 1;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
+}
+
+/* =========================================================
+   TEMA ZENITSU — soft honey gold & clean warm ivory
+   ========================================================= */
+[data-mp-theme="zenitsu"] {
+    --mp-peach: #F9C978;
+    --mp-sky: #D2E0DE;
+    --mp-pink: #F7D6AF;
+    --mp-lime: #EFE1B8;
+
+    --mp-bg: #F8F6F1;
+    --mp-surface: #FFFFFF;
+    --mp-surface-soft: #FCFAF6;
+    --mp-border: #DDD6C8;
+    --mp-border-subtle: #EEE9DF;
+    --mp-text: #2B2824;
+    --mp-text-muted: #6B6458;
+    --mp-text-soft: #48423A;
+
+    --mp-primary-start: #FBC85B;
+    --mp-primary: #F2B33D;
+    --mp-primary-strong: #D99620;
+    --mp-primary-ink: #352409;
+    --mp-primary-soft-bg: #FDF0D8;
+
+    --mp-accent-sky-bg: #E6F0EE;
+    --mp-accent-sky-ink: #264744;
+
+    --mp-accent-pink-bg: #FCEAD3;
+    --mp-accent-pink-ink: #74481A;
+
+    --mp-accent-lime-bg: #F6EED8;
+    --mp-accent-lime-ink: #544416;
+
+    --mp-hero-start: #FEFDF9;
+    --mp-hero-mid: #FBF0D6;
+    --mp-hero-end: #F5D594;
+    --mp-shadow-card: 0 10px 26px rgba(43, 40, 36, 0.10);
+    --mp-shadow-btn: 0 6px 16px rgba(242, 179, 61, 0.24);
+    --mp-focus-ring: rgba(242, 179, 61, 0.18);
+
+    --mp-danger-bg: #FEE2E2;
+    --mp-danger-border: #FECACA;
+    --mp-danger-ink: #B91C1C;
+
+    --mp-theme-banner-img: url('/image_theme/Zenitsu.png');
+    --mp-art-scale: 1;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
+}
+
+/* =========================================================
+   TEMA ZORO — soft sage green & warm maroon accent
+   ========================================================= */
+[data-mp-theme="zoro"] {
+    --mp-peach: #D8B482;
+    --mp-sky: #B4CBB8;
+    --mp-pink: #C97C74;
+    --mp-lime: #97B398;
+
+    --mp-bg: #F4F6F3;
+    --mp-surface: #FFFFFF;
+    --mp-surface-soft: #F9FAF8;
+    --mp-border: #D2DAD0;
+    --mp-border-subtle: #E7ECE6;
+    --mp-text: #263128;
+    --mp-text-muted: #5A695C;
+    --mp-text-soft: #3E4B41;
+
+    --mp-primary-start: #7FA888;
+    --mp-primary: #669170;
+    --mp-primary-strong: #4E7859;
+    --mp-primary-ink: #1A2B1F;
+    --mp-primary-soft-bg: #E3EDE5;
+
+    --mp-accent-sky-bg: #E7F0E9;
+    --mp-accent-sky-ink: #2A4933;
+
+    --mp-accent-pink-bg: #F4E0DE;
+    --mp-accent-pink-ink: #742823;
+
+    --mp-accent-lime-bg: #EAF1E1;
+    --mp-accent-lime-ink: #384C2A;
+
+    --mp-hero-start: #FCFDFB;
+    --mp-hero-mid: #EAF1E9;
+    --mp-hero-end: #CCDCCA;
+    --mp-shadow-card: 0 10px 26px rgba(38, 49, 40, 0.10);
+    --mp-shadow-btn: 0 6px 16px rgba(102, 145, 112, 0.22);
+    --mp-focus-ring: rgba(102, 145, 112, 0.18);
+
+    --mp-danger-bg: #FEE2E2;
+    --mp-danger-border: #FECACA;
+    --mp-danger-ink: #B91C1C;
+
+    --mp-theme-banner-img: url('/image_theme/Zoro.png');
+    --mp-art-scale: 1;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
+}
+
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
@@ -116,16 +332,36 @@ html, body {
 }
 
 .mp-hero {
+    position: relative;
     background: linear-gradient(125deg, var(--mp-hero-start) 0%, var(--mp-hero-mid) 55%, var(--mp-hero-end) 100%);
     border-bottom: 1px solid var(--mp-border);
-    padding: 16px 18px 18px;
+    padding: 22px 18px 20px;
+    overflow: visible;
+    z-index: 2;
+}
+
+/* Ambient blurred backdrop di belakang banner ala referensi */
+.mp-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--mp-theme-banner-img);
+    background-repeat: no-repeat;
+    background-position: right 14% center;
+    background-size: auto 190%;
+    filter: blur(22px) saturate(1.15);
+    opacity: 0.24;
+    pointer-events: none;
+    z-index: 0;
 }
 
 .mp-hero--dashboard {
-    padding: 20px 18px 22px;
+    padding: 26px 18px 24px;
 }
 
 .mp-hero-inner {
+    position: relative;
+    z-index: 1;
     max-width: 1120px;
     margin: 0 auto;
     display: flex;
@@ -133,6 +369,7 @@ html, body {
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
+    overflow: visible;
 }
 
 .mp-hero-inner--narrow {
@@ -213,7 +450,7 @@ html, body {
     align-items: center;
     justify-content: center;
     font-size: 18px;
-    box-shadow: 0 3px 10px rgba(92, 51, 23, 0.08);
+    box-shadow: var(--mp-shadow-card);
 }
 
 .mp-greeting {
@@ -238,9 +475,181 @@ html, body {
 }
 
 /* =========================================================
+   POP-OUT BANNER CARD (FULL PNG, TOP OVERFLOW, FIXED FRAME)
+   ========================================================= */
+.mp-banner-card {
+    position: relative;
+    width: 100%;
+    height: 134px;
+    border-radius: 22px;
+    overflow: visible;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 26px;
+    z-index: 1;
+}
+
+.mp-banner-card--compact {
+    height: 78px;
+    margin-top: 20px;
+}
+
+.mp-banner-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid var(--mp-border);
+    background: linear-gradient(115deg, var(--mp-hero-start) 0%, var(--mp-hero-mid) 56%, var(--mp-hero-end) 100%);
+    box-shadow: var(--mp-shadow-card);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.mp-banner-card--compact .mp-banner-bg {
+    border-radius: 18px;
+}
+
+.mp-banner-bg::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    bottom: -48px;
+    width: 260px;
+    height: 104px;
+    border-radius: 999px;
+    opacity: 0.65;
+}
+
+/* Frame pop-out dikunci ukurannya agar antar tema konsisten */
+.mp-banner-popout {
+    position: absolute;
+    right: 118px;
+    bottom: 0;
+    width: 156px;
+    height: 176px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.mp-banner-card--compact .mp-banner-popout {
+    right: 132px;
+    width: 104px;
+    height: 112px;
+}
+
+.mp-banner-popout-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    transform-origin: center bottom;
+    transform: translate3d(var(--mp-art-x, 0px), var(--mp-art-y, 0px), 0) scale(var(--mp-art-scale, 1));
+    filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.22));
+    transition: transform 0.2s ease;
+}
+
+.mp-banner-left {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mp-banner-card--dashboard .mp-banner-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.mp-banner-card--dashboard .mp-logo-box {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    border-radius: 12px;
+}
+
+.mp-banner-card--dashboard .mp-greeting {
+    margin: 0;
+    font-size: 20px;
+}
+
+.mp-banner-card--dashboard .mp-app-subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+}
+
+.mp-banner-right {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.mp-banner-right--row {
+    flex-direction: row;
+    align-items: center;
+}
+
+@media (min-width: 768px) {
+    .mp-banner-card {
+        height: 154px;
+        padding: 18px 24px;
+        margin-top: 34px;
+    }
+
+    .mp-banner-card--compact {
+        height: 84px;
+        margin-top: 24px;
+    }
+
+    .mp-banner-popout {
+        right: 148px;
+        width: 204px;
+        height: 210px;
+    }
+
+    .mp-banner-card--compact .mp-banner-popout {
+        right: 170px;
+        width: 132px;
+        height: 126px;
+    }
+}
+
+@media (max-width: 539px) {
+    .mp-banner-popout {
+        right: 92px;
+        width: 106px;
+        height: 156px;
+    }
+
+    .mp-banner-card--compact .mp-banner-popout {
+        right: 98px;
+        width: 74px;
+        height: 98px;
+    }
+}
+
+/* =========================================================
    MAIN CONTAINER, CARDS & FORM CONTROLS
    ========================================================= */
 .mp-main {
+    position: relative;
+    z-index: 1;
     max-width: 1120px;
     margin: 14px auto 0;
     padding: 0 16px;
@@ -328,6 +737,21 @@ html, body {
     outline: none;
 }
 
+select.mp-input,
+select.mp-control,
+select.mp-select {
+    padding-right: 36px;
+    background-color: var(--mp-surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px 14px;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+
 input[type="date"].mp-input {
     -webkit-appearance: none;
     appearance: none;
@@ -372,7 +796,7 @@ textarea.mp-input {
 }
 
 /* =========================================================
-   BUTTONS & ALERTS
+   BUTTONS, FILTER BAR & ALERTS
    ========================================================= */
 .mp-btn {
     border: 0;
@@ -396,7 +820,7 @@ textarea.mp-input {
     background: linear-gradient(180deg, var(--mp-primary-start) 0%, var(--mp-peach) 100%);
     color: var(--mp-primary-ink);
     border: 1px solid var(--mp-primary-strong);
-    box-shadow: 0 3px 10px rgba(92, 51, 23, 0.08);
+    box-shadow: var(--mp-shadow-card);
 }
 
 .mp-btn-soft-amber {
@@ -449,9 +873,57 @@ textarea.mp-input {
     transform: scale(0.98);
 }
 
+.mp-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mp-filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+}
+
+.mp-filter-chips::-webkit-scrollbar {
+    display: none;
+}
+
+.mp-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+    color: var(--mp-text-soft);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.mp-chip-btn.is-active {
+    background: var(--mp-primary-soft-bg);
+    color: var(--mp-primary-ink);
+    border-color: var(--mp-primary-strong);
+}
+
 .mp-alert-error {
     background: var(--mp-danger-bg);
     color: var(--mp-danger-ink);
+    border: 1px solid var(--mp-danger-border);
     padding: 12px 14px;
     border-radius: 14px;
     margin-bottom: 12px;
@@ -908,13 +1380,13 @@ textarea.mp-input {
 .mp-seg-btn.is-expense {
     background: var(--mp-peach);
     color: var(--mp-primary-ink);
-    box-shadow: 0 3px 10px rgba(92, 51, 23, 0.12);
+    box-shadow: var(--mp-shadow-card);
 }
 
 .mp-seg-btn.is-income {
     background: var(--mp-lime);
     color: var(--mp-accent-lime-ink);
-    box-shadow: 0 3px 10px rgba(43, 89, 23, 0.12);
+    box-shadow: var(--mp-shadow-card);
 }
 
 .mp-item-card,
@@ -985,7 +1457,7 @@ textarea.mp-input {
     border: 1.5px solid var(--mp-peach);
     border-radius: 16px;
     padding: 9px 12px;
-    box-shadow: 0 8px 20px rgba(92, 51, 23, 0.14);
+    box-shadow: var(--mp-shadow-card);
 }
 
 .mp-total-preview,
@@ -997,17 +1469,10 @@ textarea.mp-input {
     min-width: 0;
 }
 
-.mp-total-preview strong {
-    display: block;
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--mp-text);
-    margin-top: 1px;
-}
-
+.mp-total-preview strong,
 .mp-sticky-meta strong {
     display: block;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 800;
     color: var(--mp-text);
     margin-top: 1px;
@@ -1025,7 +1490,7 @@ textarea.mp-input {
     align-items: center;
     gap: 6px;
     cursor: pointer;
-    box-shadow: 0 3px 10px rgba(92, 51, 23, 0.12);
+    box-shadow: var(--mp-shadow-card);
     white-space: nowrap;
     flex-shrink: 0;
 }
@@ -1081,6 +1546,8 @@ textarea.mp-input {
 
 .mp-search-wrap {
     position: relative;
+    flex: 1 1 220px;
+    min-width: 180px;
     margin-bottom: 12px;
 }
 
@@ -1091,6 +1558,7 @@ textarea.mp-input {
     transform: translateY(-50%);
     color: var(--mp-primary-ink);
     pointer-events: none;
+    z-index: 2;
 }
 
 .mp-search-input {
@@ -1336,6 +1804,7 @@ textarea.mp-input {
 .mp-act-delete {
     background: var(--mp-danger-bg);
     color: var(--mp-danger-ink);
+    border: 1px solid var(--mp-danger-border);
     padding: 10px 14px;
 }
 
@@ -1386,7 +1855,7 @@ textarea.mp-input {
     padding: 16px 18px 22px;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 -10px 30px rgba(30, 41, 59, 0.18);
+    box-shadow: var(--mp-shadow-card);
 }
 
 @media (min-width: 640px) {
@@ -1496,7 +1965,7 @@ textarea.mp-input {
     transition: transform 0.25s ease;
     max-height: 82vh;
     overflow-y: auto;
-    box-shadow: 0 -10px 30px rgba(30, 41, 59, 0.16);
+    box-shadow: var(--mp-shadow-card);
 }
 
 .mp-sheet.is-open {
@@ -1519,7 +1988,7 @@ textarea.mp-input {
     z-index: 1050;
     background: var(--mp-surface);
     border-top: 1px solid var(--mp-border);
-    box-shadow: 0 -6px 20px rgba(30, 41, 59, 0.06);
+    box-shadow: var(--mp-shadow-card);
     padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -1592,62 +2061,36 @@ textarea.mp-input {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--mp-text-soft);
 }
 
-.mp-exp-pairs {
-    margin-top: 7px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.mp-exp-pair-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    line-height: 1.35;
-}
-
-.mp-exp-chip-debit {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-weight: 700;
-    background: var(--mp-accent-lime-bg);
-    color: var(--mp-accent-lime-ink);
-    border: 1px solid var(--mp-lime);
-}
-
-.mp-exp-chip-credit {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-weight: 700;
-    background: var(--mp-accent-sky-bg);
-    color: var(--mp-accent-sky-ink);
-    border: 1px solid var(--mp-sky);
-}
-
 /* =========================================================
-   DASHBOARD EXPENSE MINI CARDS (MUTATION INDEX MINI STYLE)
+   DETAIL PENGELUARAN MODAL — SEARCH & MINI MUTATION CARDS
    ========================================================= */
+.mp-modal-box .mp-search-wrap {
+    flex: none;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.mp-modal-box .mp-search-input {
+    height: 40px;
+    padding: 8px 14px 8px 36px;
+    font-size: 13px;
+    border-radius: 14px;
+    box-shadow: none;
+}
+
 .mp-mini-mut-card {
     background: var(--mp-surface);
     border: 1px solid var(--mp-border);
     border-radius: 14px;
     padding: 11px 12px;
     margin-bottom: 10px;
-    box-shadow: 0 2px 8px rgba(92, 51, 23, 0.04);
+    box-shadow: var(--mp-shadow-card);
     min-width: 0;
 }
 
@@ -1692,7 +2135,7 @@ textarea.mp-input {
     padding-top: 8px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     font-size: 12px;
 }
 
@@ -1702,6 +2145,7 @@ textarea.mp-input {
     align-items: center;
     gap: 5px;
     line-height: 1.35;
+    color: var(--mp-text-soft);
 }
 
 .mp-mini-badge-debit {
@@ -1753,252 +2197,4 @@ textarea.mp-input {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-/* =========================================================
-   FILTER BAR, SEARCH INPUT & FILTER CHIPS (COA & MUTATION)
-   ========================================================= */
-.mp-filter-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-}
-
-.mp-search-wrap {
-    position: relative;
-    flex: 1 1 220px;
-    min-width: 180px;
-}
-
-.mp-search-wrap > i.fa,
-.mp-search-wrap > .fa {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--mp-text-muted);
-    font-size: 14px;
-    pointer-events: none;
-    z-index: 2;
-}
-
-.mp-search-input {
-    width: 100%;
-    height: 42px;
-    padding: 8px 14px 8px 38px;
-    border-radius: 999px;
-    border: 1px solid var(--mp-border);
-    background: var(--mp-surface);
-    color: var(--mp-text);
-    font-size: 13px;
-    font-weight: 500;
-    box-shadow: 0 2px 8px rgba(92, 51, 23, 0.04);
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.mp-search-input:focus {
-    border-color: var(--mp-primary);
-    box-shadow: 0 0 0 3px var(--mp-primary-soft-bg);
-}
-
-.mp-filter-chips {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    margin-bottom: 12px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-}
-
-.mp-filter-chips::-webkit-scrollbar {
-    display: none;
-}
-
-.mp-chip-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: 999px;
-    border: 1px solid var(--mp-border);
-    background: var(--mp-surface);
-    color: var(--mp-text-soft);
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: all 0.15s ease;
-}
-
-.mp-chip-btn:hover {
-    background: var(--mp-surface-soft);
-    color: var(--mp-text);
-}
-
-.mp-chip-btn.is-active {
-    background: var(--mp-primary-soft-bg);
-    color: var(--mp-primary-ink);
-    border-color: var(--mp-primary);
-    box-shadow: 0 2px 6px rgba(230, 169, 122, 0.22);
-}
-
-@media (max-width: 575.98px) {
-    .mp-filter-bar .mp-search-wrap {
-        flex: 1 1 100%;
-    }
-}
-
-/* =========================================================
-   FORM GRID, CHECKBOX & ACTIONS (COA FORM & SHEETS)
-   ========================================================= */
-.mp-form-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0 12px;
-}
-
-@media (min-width: 640px) {
-    .mp-form-grid--2 {
-        grid-template-columns: 5fr 7fr;
-    }
-    .mp-form-grid--3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-.mp-form-alert {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 14px;
-}
-
-.mp-form-alert.is-error {
-    background: var(--mp-danger-bg, #fee2e2);
-    color: var(--mp-danger-ink, #b91c1c);
-    border: 1px solid rgba(220, 38, 38, 0.2);
-}
-
-.mp-field-error {
-    margin-top: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--mp-danger-ink, #b91c1c);
-}
-
-.mp-input.is-invalid,
-.mp-select.is-invalid {
-    border-color: #dc2626;
-}
-
-/* =========================================================
-   CUSTOM PASTEL SELECT / DROPDOWN (.mp-select)
-   ========================================================= */
-select.mp-select,
-.mp-select {
-    display: block;
-    width: 100%;
-    height: 44px;
-    padding: 0 38px 0 14px;
-    border-radius: 14px;
-    border: 1px solid var(--mp-border, #e7d8c9);
-    background-color: var(--mp-surface, #ffffff);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 14px 14px;
-    color: var(--mp-text, #1e293b);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.25;
-    box-shadow: 0 2px 8px rgba(92, 51, 23, 0.04);
-    outline: none;
-    cursor: pointer;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-select.mp-select::-ms-expand,
-.mp-select::-ms-expand {
-    display: none;
-}
-
-select.mp-select:hover,
-.mp-select:hover {
-    border-color: var(--mp-primary, #E6A97A);
-}
-
-select.mp-select:focus,
-.mp-select:focus {
-    border-color: var(--mp-primary, #E6A97A);
-    box-shadow: 0 0 0 3px var(--mp-primary-soft-bg, rgba(230, 169, 122, 0.22));
-    background-color: #ffffff;
-}
-
-select.mp-select option,
-.mp-select option {
-    background-color: #ffffff;
-    color: var(--mp-text, #1e293b);
-    font-weight: 600;
-}
-
-.mp-check-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--mp-text);
-    cursor: pointer;
-    user-select: none;
-}
-
-.mp-check-row input[type="checkbox"] {
-    width: 17px;
-    height: 17px;
-    accent-color: var(--mp-primary, #E6A97A);
-    cursor: pointer;
-}
-
-.mp-form-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 16px;
-}
-
-.mp-btn-cancel {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 12px;
-    background: var(--mp-surface-soft);
-    color: var(--mp-text-soft);
-    border: 1px solid var(--mp-border);
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.mp-btn-cancel:hover {
-    background: var(--mp-border-subtle);
-    color: var(--mp-text);
-    text-decoration: none;
 }

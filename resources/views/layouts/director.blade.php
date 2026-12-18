@@ -12,7 +12,25 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @yield('head_extra')
 </head>
-<body data-mp-theme="{{ $mpTheme ?? 'pastel-peach' }}">
+<body data-mp-theme="{{ $mpTheme ?? 'gojo-young' }}">
+    <script>
+    (function () {
+        var validThemes = ['gojo-young', 'gojo','eren','cyber-red','zenitsu','zoro'];
+        var initialTheme = document.body.getAttribute('data-mp-theme') || 'gojo-young';
+        try {
+            var saved = localStorage.getItem('mp_theme');
+            if (saved && validThemes.indexOf(saved) !== -1) {
+                initialTheme = saved;
+            }
+        } catch (e) {}
+        if (validThemes.indexOf(initialTheme) === -1) {
+            initialTheme = 'gojo-young';
+        }
+        document.documentElement.setAttribute('data-mp-theme', initialTheme);
+        document.body.setAttribute('data-mp-theme', initialTheme);
+    })();
+    </script>
+
     @php
         $activeBottomNav = isset($activeNav) ? (string) $activeNav : '';
         $isAuthPage = (isset($isAuth) && $isAuth) || request()->routeIs('login');
@@ -21,6 +39,8 @@
     <div class="mp-page {{ $isAuthPage ? 'mp-page--auth' : '' }} @yield('page_class')">
         @yield('content')
     </div>
+
+    @includeIf('partials.theme-switcher')
 
     @unless ($isAuthPage)
         <nav class="mp-bottom-nav" aria-label="Bottom Navigation">

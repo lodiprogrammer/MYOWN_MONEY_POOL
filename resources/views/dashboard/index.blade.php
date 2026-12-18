@@ -42,22 +42,41 @@
             ? trim((string) $title)
             : config('app.name', 'MoneyPool');
     @endphp
+    
+<header class="mp-hero mp-hero--dashboard">
+    <div class="mp-hero-inner">
+        <div class="mp-banner-card mp-banner-card--dashboard">
+            <div class="mp-banner-bg" aria-hidden="true"></div>
 
-    <header class="mp-hero mp-hero--dashboard">
-        <div class="mp-hero-inner mp-hero-inner--top">
-            <div>
+            <div class="mp-banner-left">
                 <div class="mp-logo-box">
                     <i class="fa fa-pie-chart"></i>
                 </div>
-                <h1 class="mp-greeting">
-                    <strong>Hello, {{ $accountName }}</strong>
-                </h1>
-                <p class="mp-app-subtitle">{{ $appSubtitle }}</p>
+                <div class="mp-banner-text-group">
+                    <h1 class="mp-greeting">
+                        <strong>Hello, {{ $accountName }}</strong>
+                    </h1>
+                    <p class="mp-app-subtitle">{{ $appSubtitle }}</p>
+                </div>
             </div>
 
-            <span class="mp-badge-group mp-badge-group--hero">{{ $groupBadgeText }}</span>
+            <div class="mp-banner-popout" aria-hidden="true">
+                <img src="{{ asset('images/theme-default.png') }}"
+                     alt=""
+                     data-mp-theme-img
+                     class="mp-banner-popout-img">
+            </div>
+
+            <div class="mp-banner-right">
+                <span class="mp-badge-group">{{ $groupBadgeText }}</span>
+                <button type="button" class="mp-btn-outline-amber" data-open-theme-sheet>
+                    <i class="fa fa-paint-brush"></i>
+                    <span>Tema</span>
+                </button>
+            </div>
         </div>
-    </header>
+    </div>
+</header>
 
     <main class="mp-main">
         <div class="mp-kpi-grid">
