@@ -857,20 +857,28 @@ textarea.mp-input {
 
 .mp-btn-submit {
     width: 100%;
-    border: 1px solid var(--mp-primary-strong);
+    border: 1.5px solid var(--mp-primary);
     border-radius: 18px;
     padding: 14px 18px;
     font-size: 16px;
     font-weight: 800;
-    background: linear-gradient(180deg, var(--mp-primary-start) 0%, var(--mp-peach) 100%);
+    background: var(--mp-primary-soft-bg);
+    background-image: none;
     color: var(--mp-primary-ink);
-    box-shadow: var(--mp-shadow-btn);
+    box-shadow: 0 4px 12px var(--mp-focus-ring);
     cursor: pointer;
-    transition: transform 0.12s ease;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mp-btn-submit:hover {
+    background: var(--mp-peach);
+    border-color: var(--mp-primary-strong);
 }
 
 .mp-btn-submit:active {
     transform: scale(0.98);
+    background: var(--mp-primary);
+    color: var(--mp-surface);
 }
 
 .mp-filter-bar {
@@ -1479,24 +1487,33 @@ textarea.mp-input {
 }
 
 .mp-btn-sticky-add {
-    border: 1px solid var(--mp-primary-strong);
+    border: 1.5px solid var(--mp-primary);
     border-radius: 12px;
     padding: 9px 14px;
     font-size: 13px;
     font-weight: 800;
-    background: linear-gradient(180deg, var(--mp-primary-start) 0%, var(--mp-peach) 100%);
+    background: var(--mp-primary-soft-bg);
+    background-image: none;
     color: var(--mp-primary-ink);
     display: inline-flex;
     align-items: center;
     gap: 6px;
     cursor: pointer;
-    box-shadow: var(--mp-shadow-card);
+    box-shadow: 0 4px 10px var(--mp-focus-ring);
     white-space: nowrap;
     flex-shrink: 0;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mp-btn-sticky-add:hover {
+    background: var(--mp-peach);
+    border-color: var(--mp-primary-strong);
 }
 
 .mp-btn-sticky-add:active {
     transform: scale(0.95);
+    background: var(--mp-primary);
+    color: var(--mp-surface);
 }
 
 .mp-summary-box {
