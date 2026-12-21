@@ -249,8 +249,9 @@ class DashboardController extends Controller
                 ->orderByDesc($jeTable . '.id')
                 ->get();
 
-            // Ambil catatan detail terpisah per account_mutation_id agar tidak memicu fan-out join
+            // Ambil description dari account_mutation_details sebagai antrean per mutasi & COA
             $detailNotesByMutAndCoa = [];
+            $detailNotesByMut = [];
             if ($hasDetailTable && $hasJeMasterFk && Schema::hasColumn('account_mutation_details', 'description')) {
                 $mutIds = $monthRows->pluck('account_mutation_id')->filter()->unique()->values()->all();
                 if (!empty($mutIds)) {
@@ -259,10 +260,16 @@ class DashboardController extends Controller
                     if ($hasDetailSoftDelete) {
                         $detQuery->whereNull('deleted_at');
                     }
-                    foreach ($detQuery->select('account_mutation_id', 'coa_id', 'description')->get() as $dRow) {
+                    $detCols = ['account_mutation_id', 'coa_id', 'description'];
+                    $detOrderCol = Schema::hasColumn('account_mutation_details', 'id') ? 'id' : 'account_mutation_id';
+
+                    foreach ($detQuery->select($detCols)->orderBy($detOrderCol)->get() as $dRow) {
                         $desc = trim((string) ($dRow->description ?? ''));
                         if ($desc !== '') {
-                            $detailNotesByMutAndCoa[(int) $dRow->account_mutation_id][(int) $dRow->coa_id][] = $desc;
+                            $mId = (int) $dRow->account_mutation_id;
+                            $cId = (int) $dRow->coa_id;
+                            $detailNotesByMutAndCoa[$mId][$cId][] = $desc;
+                            $detailNotesByMut[$mId][] = $desc;
                         }
                     }
                 }
@@ -335,8 +342,12 @@ class DashboardController extends Controller
                 $voucherNumber = trim((string) ($r->voucher_number ?? ''));
 
                 $detailNote = '';
-                if ($mutId > 0 && isset($detailNotesByMutAndCoa[$mutId][$coaId][0])) {
-                    $detailNote = $detailNotesByMutAndCoa[$mutId][$coaId][0];
+                if ($mutId > 0) {
+                    if (!empty($detailNotesByMutAndCoa[$mutId][$coaId])) {
+                        $detailNote = (string) array_shift($detailNotesByMutAndCoa[$mutId][$coaId]);
+                    } elseif (!empty($detailNotesByMut[$mutId])) {
+                        $detailNote = (string) $detailNotesByMut[$mutId][0];
+                    }
                 }
 
                 if ($type === 'income') {

@@ -25,12 +25,41 @@ class AccountMutationController extends Controller
 
     public function index(Request $request): View
     {
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
         return view('account-mutation.index', [
             'title' => 'Account Mutation',
             'breadcrumbs' => [
                 route('dashboard') => 'Dashboard',
                 'Account Mutation',
             ],
+            'activeGroup' => $activeGroup,
             'filters' => [
                 'search' => $request->input('search', ''),
                 'status' => $request->input('status', ''),
@@ -158,6 +187,35 @@ class AccountMutationController extends Controller
 
     public function quickCreate(): View
     {
+
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
         $coasData = $this->getQuickCoasData();
 
         return view('account-mutation.quick', array_merge($coasData, [
@@ -167,6 +225,7 @@ class AccountMutationController extends Controller
                 route('account-mutation.index') => 'Account Mutation',
                 'Quick Entry',
             ],
+            'activeGroup' => $activeGroup,
             'isEditQuick' => false,
             'editMutation' => null,
             'initialEntryType' => 'expense',
@@ -226,6 +285,35 @@ class AccountMutationController extends Controller
 
     public function create(): View
     {
+
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
         $coas = Coa::forGroup(self::DEFAULT_GROUP_ID)
             ->active()
             ->orderBy('number')
@@ -238,6 +326,7 @@ class AccountMutationController extends Controller
                 route('account-mutation.index') => 'Account Mutation',
                 'Tambah',
             ],
+            'activeGroup' => $activeGroup,
             'mutation' => new AccountMutation([
                 'date' => now()->toDateString(),
                 'status' => 'posted',
@@ -290,6 +379,36 @@ class AccountMutationController extends Controller
 
     public function edit(AccountMutation $accountMutation): View
     {
+
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
+
         abort_unless((int) $accountMutation->household_group_id === self::DEFAULT_GROUP_ID, 404);
 
         $accountMutation->load('details');
@@ -306,6 +425,7 @@ class AccountMutationController extends Controller
                     route('account-mutation.index') => 'Account Mutation',
                     'Edit Quick Entry',
                 ],
+            'activeGroup' => $activeGroup,
                 'isEditQuick' => true,
                 'editMutation' => $accountMutation,
                 'initialEntryType' => $parsed['entry_type'],
@@ -330,6 +450,7 @@ class AccountMutationController extends Controller
                 route('account-mutation.index') => 'Account Mutation',
                 'Edit',
             ],
+            'activeGroup' => $activeGroup,
             'mutation' => $accountMutation,
             'coas' => $coas,
             'isEdit' => true,

@@ -10,17 +10,14 @@
         $flashStatus = session('status');
         $flashSuccess = session('success');
         $flashError = session('error');
+        $groupBadge = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
     @endphp
 
-    <header class="mp-hero">
-        <div class="mp-hero-inner">
-            <a href="{{ route('dashboard') }}" class="mp-back-link">
-                <i class="fa fa-arrow-left"></i>
-                <span>Chart of Accounts</span>
-            </a>
-            <span class="mp-badge-group">{{ $groupBadge }}</span>
-        </div>
-    </header>
+    @include('partials.page-hero', [
+        'heroTitle'  => 'Chart of Accounts',
+        'backUrl'    => route('dashboard'),
+        'groupBadge' => $groupBadge,
+    ])
 
     <main class="mp-main">
         <div class="mp-search-wrap" style="margin-bottom:10px;">

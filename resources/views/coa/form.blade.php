@@ -4,20 +4,14 @@
     @php
         $pageTitle = $isEdit ? 'Edit COA' : 'Tambah COA Baru';
         $isCheckedActive = (bool) old('is_active', $coa->is_active ?? true);
+        $groupBadge = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
     @endphp
 
-    <header class="mp-hero">
-        <div class="mp-hero-inner">
-            <a href="{{ route('coa.index') }}" class="mp-back-link">
-                <i class="fa fa-arrow-left"></i>
-                <span>{{ $pageTitle }}</span>
-            </a>
-            <a href="{{ route('coa.index') }}" class="mp-quick-pill">
-                <i class="fa fa-list"></i>
-                <span>Daftar COA</span>
-            </a>
-        </div>
-    </header>
+    @include('partials.page-hero', [
+        'heroTitle'  => 'Daftar COA',
+        'backUrl'    => route('dashboard'),
+        'groupBadge' => $groupBadge,
+    ])
 
     <main class="mp-main">
         <section class="mp-card" style="max-width: 760px; margin: 0 auto;">

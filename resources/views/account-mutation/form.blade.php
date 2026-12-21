@@ -4,6 +4,7 @@
 
 @section('content')
     @php
+    $groupBadge = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
         $editing = (isset($isEdit) && $isEdit) || (isset($mutation) && $mutation->exists);
         $mutationDate = ($editing && isset($mutation) && $mutation->date) ? $mutation->date->format('Y-m-d') : date('Y-m-d');
         $oldDate = old('date', $mutationDate);
@@ -39,18 +40,11 @@
         }
     @endphp
 
-    <header class="mp-hero">
-        <div class="mp-hero-inner mp-hero-inner--narrow">
-            <a href="{{ route('account-mutation.index') }}" class="mp-back-link">
-                <i class="fa fa-arrow-left"></i>
-                <span>{{ $editing ? 'Edit Mutasi' : 'Jurnal Lengkap' }}</span>
-            </a>
-            <a href="{{ route('account-mutation.quick') }}" class="mp-quick-pill">
-                <i class="fa fa-bolt"></i>
-                <span>Quick Entry</span>
-            </a>
-        </div>
-    </header>
+@include('partials.page-hero', [
+        'heroTitle'  => $title ?? 'Form Mutasi',
+        'backUrl'    => route('account-mutation.index'),
+        'groupBadge' => $groupBadge ?? 'house1',
+    ])
 
     <main class="mp-main mp-main--narrow">
         @if ($errors->any())

@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class CoaController extends Controller
 {
@@ -16,12 +19,42 @@ class CoaController extends Controller
 
     public function index(Request $request): View
     {
+
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
         return view('coa.index', [
             'title' => 'Chart of Accounts (COA)',
             'breadcrumbs' => [
                 route('dashboard') => 'Dashboard',
                 'COA',
             ],
+            'activeGroup' => $activeGroup,
             'filters' => [
                 'search' => $request->input('search_value', $request->input('search', '')),
                 'type' => $request->input('type', ''),
@@ -136,6 +169,36 @@ class CoaController extends Controller
 
     public function create(): View
     {
+
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
+
         return view('coa.form', [
             'title' => 'Tambah COA',
             'breadcrumbs' => [
@@ -143,6 +206,7 @@ class CoaController extends Controller
                 route('coa.index') => 'COA',
                 'Tambah',
             ],
+            'activeGroup' => $activeGroup,
             'coa' => new Coa([
                 'type' => 'asset',
                 'normal_balance' => 'debit',
@@ -188,6 +252,34 @@ class CoaController extends Controller
 
     public function edit(Coa $coa): View
     {
+        $user = Auth::user();
+        $userId = (int) ($user->id ?? 0);
+        // 1. Grup aktif user
+        $userGroupRows = collect();
+        if ($userId > 0 && Schema::hasTable('group_user') && Schema::hasTable('groups')) {
+            $ugQuery = DB::table('users as us')
+                ->join('group_user as gu', 'gu.user_id', '=', 'us.id')
+                ->join('groups as gs', 'gs.id', '=', 'gu.group_id')
+                ->where('us.id', $userId);
+
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $ugQuery->whereNull('us.deleted_at');
+            }
+            if (Schema::hasColumn('groups', 'deleted_at')) {
+                $ugQuery->whereNull('gs.deleted_at');
+            }
+
+            $userGroupRows = $ugQuery
+                ->select(
+                    'gs.id as group_id',
+                    'gs.name as group_name',
+                    'gu.role'
+                )
+                ->orderByRaw("CASE WHEN gu.role = 'owner' THEN 0 ELSE 1 END")
+                ->orderBy('gs.id')
+                ->get();
+        }
+        $activeGroup = $userGroupRows->first();
         abort_unless((int) $coa->household_group_id === self::DEFAULT_GROUP_ID, 404);
 
         return view('coa.form', [
@@ -197,6 +289,7 @@ class CoaController extends Controller
                 route('coa.index') => 'COA',
                 'Edit',
             ],
+            'activeGroup' => $activeGroup,
             'coa' => $coa,
             'isEdit' => true,
         ]);

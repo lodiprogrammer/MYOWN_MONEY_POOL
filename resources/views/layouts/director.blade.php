@@ -52,7 +52,7 @@
 
                 <a href="{{ route('account-mutation.quick') }}" class="mp-nav-link {{ $activeBottomNav === 'pin' ? 'is-active' : '' }}">
                     <i class="fa fa-bolt"></i>
-                    <span>PIN</span>
+                    <span>Quick</span>
                 </a>
 
                 <form id="logoutForm" method="POST" action="{{ route('logout') }}" style="margin:0;">

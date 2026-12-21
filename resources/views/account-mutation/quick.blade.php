@@ -4,6 +4,7 @@
 
 @section('content')
     @php
+    $groupBadge = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
         $isEditQuick = isset($isEditQuick) && $isEditQuick && isset($editMutation);
         $safeExpenseCoas = isset($expenseCoas) ? $expenseCoas : [];
         $safeIncomeCoas = isset($incomeCoas) ? $incomeCoas : [];
@@ -33,20 +34,11 @@
             : route('account-mutation.quick.store');
     @endphp
 
-    <header class="mp-hero">
-        <div class="mp-hero-inner mp-hero-inner--narrow">
-            <a href="{{ route('account-mutation.index') }}" class="mp-back-link">
-                <i class="fa fa-arrow-left"></i>
-                <span>{{ $isEditQuick ? 'Edit Quick Entry' : 'Quick Entry Mutasi' }}</span>
-            </a>
-            @unless ($isEditQuick)
-                <a href="{{ route('account-mutation.create') }}" class="mp-quick-pill">
-                    <i class="fa fa-plus-circle"></i>
-                    <span>Jurnal Lengkap</span>
-                </a>
-            @endunless
-        </div>
-    </header>
+@include('partials.page-hero', [
+        'heroTitle'  => $isEditQuick ? 'Edit Quick Entry' : 'Quick Entry',
+        'backUrl'    => route('account-mutation.index'),
+        'groupBadge' => $groupBadge ?? 'house1',
+    ])
 
     <main class="mp-main mp-main--narrow">
         @if ($errors->any())

@@ -10,35 +10,11 @@
         $fDateTo = isset($safeFilters['date_to']) ? (string) $safeFilters['date_to'] : '';
     @endphp
 
-<header class="mp-hero">
-    <div class="mp-hero-inner">
-        <div class="mp-banner-card mp-banner-card--compact">
-            <div class="mp-banner-bg" aria-hidden="true"></div>
-
-            <div class="mp-banner-left">
-                <a href="{{ route('dashboard') }}" class="mp-back-link">
-                    <i class="fa fa-arrow-left"></i>
-                    <span>Account Mutation</span>
-                </a>
-            </div>
-
-            <div class="mp-banner-popout" aria-hidden="true">
-                <img src="{{ asset('images/theme-default.png') }}"
-                     alt=""
-                     data-mp-theme-img
-                     class="mp-banner-popout-img">
-            </div>
-
-            <div class="mp-banner-right mp-banner-right--row">
-                <span class="mp-badge-group">{{ $groupBadge }}</span>
-                <button type="button" class="mp-btn-outline-amber" data-open-theme-sheet>
-                    <i class="fa fa-paint-brush"></i>
-                    <span>Tema</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</header>
+@include('partials.page-hero', [
+        'heroTitle'  => 'Account Mutation',
+        'backUrl'    => route('dashboard'),
+        'groupBadge' => $groupBadge,
+    ])
 
     <main class="mp-main">
         <div class="mp-search-wrap">

@@ -42,41 +42,14 @@
             ? trim((string) $title)
             : config('app.name', 'MoneyPool');
     @endphp
-    
-<header class="mp-hero mp-hero--dashboard">
-    <div class="mp-hero-inner">
-        <div class="mp-banner-card mp-banner-card--dashboard">
-            <div class="mp-banner-bg" aria-hidden="true"></div>
 
-            <div class="mp-banner-left">
-                <div class="mp-logo-box">
-                    <i class="fa fa-pie-chart"></i>
-                </div>
-                <div class="mp-banner-text-group">
-                    <h1 class="mp-greeting">
-                        <strong>Hello, {{ $accountName }}</strong>
-                    </h1>
-                    <p class="mp-app-subtitle">{{ $appSubtitle }}</p>
-                </div>
-            </div>
-
-            <div class="mp-banner-popout" aria-hidden="true">
-                <img src="{{ asset('images/theme-default.png') }}"
-                     alt=""
-                     data-mp-theme-img
-                     class="mp-banner-popout-img">
-            </div>
-
-            <div class="mp-banner-right">
-                <span class="mp-badge-group">{{ $groupBadgeText }}</span>
-                <button type="button" class="mp-btn-outline-amber" data-open-theme-sheet>
-                    <i class="fa fa-paint-brush"></i>
-                    <span>Tema</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</header>
+    @include('partials.page-hero', [
+        'isDashboard'  => true,
+        'heroTitle'    => 'Hello, ' . $accountName,
+        'heroSubtitle' => $appSubtitle,
+        'groupBadge'   => $groupBadgeText,
+        'showThemeBtn' => true,
+    ])
 
     <main class="mp-main">
         <div class="mp-kpi-grid">
@@ -191,7 +164,7 @@
 
             <div class="mp-section-sub">
                 <span>Latest Expense Activity</span>
-                <button type="button" id="btnSeeAllExpense" style="border:0; background:none; padding:0; font-size:12px; color:#b45309; font-weight:700; cursor:pointer;">
+                <button type="button" id="btnSeeAllExpense" style="border:0; background:none; padding:0; font-size:12px; color:var(--mp-primary-strong); font-weight:700; cursor:pointer;">
                     Lihat Semua ({{ count($safeExpenseRows) }})
                 </button>
             </div>
@@ -244,7 +217,7 @@
             <div class="mp-modal-head">
                 <div>
                     <h3 class="mp-modal-title" id="expenseModalTitle">Detail Pengeluaran</h3>
-                    <small style="color:#64748b;">Total: Rp{{ number_format($pengeluaranVal, 0, ',', '.') }}</small>
+                    <small style="color:var(--mp-text-muted);">Total: Rp{{ number_format($pengeluaranVal, 0, ',', '.') }}</small>
                 </div>
                 <button type="button" class="mp-close-btn" id="btnCloseExpenseModal" aria-label="Tutup">
                     <i class="fa fa-times"></i>
@@ -295,9 +268,36 @@
     const POOL_TOTAL = {{ $poolVal }};
     const ASET_TOTAL = {{ $asetVal }};
 
-    const DONUT_COLORS = ['#FFD8B9', '#C4F2FF', '#FFD6F1', '#CCFFAB', '#F6C69E', '#A3E4FA', '#F5B8E1'];
+    const DONUT_PALETTES = {
+        'gojo-young': ['#E89A86', '#F7DFC4', '#E4EBF0', '#F2E3E0', '#EAEDE3', '#C9745E', '#B89B8B'],
+        'gojo':       ['#A88BF6', '#D6CCF2', '#E6E1FB', '#EFE4FC', '#9272E8', '#C4B5FD', '#7C62D6'],
+        'eren':       ['#857A72', '#E2BE96', '#C4D3D9', '#D8C3B4', '#CBCBB8', '#6E645C', '#A99985'],
+        'cyber-red':  ['#E35D6B', '#F6BC63', '#C6D1DA', '#F7C6C9', '#E3D6C3', '#C94655', '#F0717D'],
+        'zenitsu':    ['#F2B33D', '#F9C978', '#D2E0DE', '#F7D6AF', '#EFE1B8', '#D99620', '#E5B85C'],
+        'zoro':       ['#669170', '#97B398', '#D8B482', '#B4CBB8', '#C97C74', '#4E7859', '#88A98E']
+    };
 
     let activeSort = 'date_desc';
+    let donutChart = null;
+    let cleanedSeries = [];
+    let cleanedLabels = [];
+    let totalSum = 0;
+
+    function getActiveThemeName() {
+        const t = (document.body && document.body.getAttribute('data-mp-theme')) ||
+                  document.documentElement.getAttribute('data-mp-theme') ||
+                  'gojo-young';
+        return DONUT_PALETTES[t] ? t : 'gojo-young';
+    }
+
+    function getThemeCssVar(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+    }
+
+    function getDonutColors(theme) {
+        return DONUT_PALETTES[theme] || DONUT_PALETTES['gojo-young'];
+    }
 
     function formatDateOnly(rawDate) {
         if (!rawDate) return '-';
@@ -470,7 +470,6 @@
                 return (Number(b.id) || 0) - (Number(a.id) || 0);
             }
 
-            // Default: Tanggal DESC
             const da = formatDateOnly(a.date);
             const db = formatDateOnly(b.date);
             if (db !== da) return db.localeCompare(da);
@@ -552,14 +551,14 @@
         setTimeout(function () { $('#expenseSearchInput').focus(); }, 120);
     }
 
-    function renderCustomDonutLegend(labels, series, totalSum) {
+    function renderCustomDonutLegend(labels, series, sum, colors) {
         const $leg = $('#doughnutCustomLegend');
         if (!$leg.length) return;
 
-        if (totalSum <= 0) {
+        if (sum <= 0) {
             $leg.html(
                 '<div class="mp-legend-row">'
-                + '<div class="mp-legend-left"><span class="mp-legend-dot" style="background:#cbd5e1;"></span><span class="mp-legend-name">Belum ada data</span></div>'
+                + '<div class="mp-legend-left"><span class="mp-legend-dot" style="background:var(--mp-border);"></span><span class="mp-legend-name">Belum ada data</span></div>'
                 + '<div class="mp-legend-right"><span class="mp-legend-pct">0%</span><span class="mp-legend-amt">Rp0</span></div>'
                 + '</div>'
             );
@@ -568,8 +567,8 @@
 
         const html = labels.map(function (lbl, idx) {
             const val = Math.max(0, Number(series[idx]) || 0);
-            const pct = ((val / totalSum) * 100).toFixed(0);
-            const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+            const pct = ((val / sum) * 100).toFixed(0);
+            const color = colors[idx % colors.length];
 
             return '<div class="mp-legend-row">'
                 + '<div class="mp-legend-left">'
@@ -586,29 +585,67 @@
         $leg.html(html);
     }
 
+    function syncDonutTheme(themeName) {
+        const activeTheme = themeName || getActiveThemeName();
+        const colors = getDonutColors(activeTheme);
+        const textColor = getThemeCssVar('--mp-text', '#332D29');
+        const mutedColor = getThemeCssVar('--mp-text-muted', '#6B635C');
+        const surfaceColor = getThemeCssVar('--mp-surface', '#FFFFFF');
+
+        renderCustomDonutLegend(cleanedLabels, cleanedSeries, totalSum, colors);
+
+        if (donutChart) {
+            donutChart.updateOptions({
+                colors: colors,
+                stroke: {
+                    width: 3,
+                    colors: [surfaceColor]
+                },
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            labels: {
+                                name: { color: mutedColor },
+                                value: { color: textColor },
+                                total: { color: mutedColor }
+                            }
+                        }
+                    }
+                }
+            }, false, false);
+        }
+    }
+
     const donutEl = document.querySelector('#doughnutChart');
     if (donutEl && typeof ApexCharts !== 'undefined') {
-        const cleanedSeries = (Array.isArray(DONUT_SERIES) ? DONUT_SERIES : []).map(function (v) {
+        cleanedSeries = (Array.isArray(DONUT_SERIES) ? DONUT_SERIES : []).map(function (v) {
             return Math.max(0, Number(v) || 0);
         });
-        const cleanedLabels = (Array.isArray(DONUT_LABELS) && DONUT_LABELS.length === cleanedSeries.length)
+        cleanedLabels = (Array.isArray(DONUT_LABELS) && DONUT_LABELS.length === cleanedSeries.length)
             ? DONUT_LABELS
             : cleanedSeries.map(function (_, i) { return 'Kategori ' + (i + 1); });
 
-        const totalSum = cleanedSeries.reduce(function (a, b) { return a + b; }, 0);
-        renderCustomDonutLegend(cleanedLabels, cleanedSeries, totalSum);
+        totalSum = cleanedSeries.reduce(function (a, b) { return a + b; }, 0);
 
-        const donutChart = new ApexCharts(donutEl, {
+        const initTheme = getActiveThemeName();
+        const initColors = getDonutColors(initTheme);
+        const initText = getThemeCssVar('--mp-text', '#332D29');
+        const initMuted = getThemeCssVar('--mp-text-muted', '#6B635C');
+        const initSurface = getThemeCssVar('--mp-surface', '#FFFFFF');
+
+        renderCustomDonutLegend(cleanedLabels, cleanedSeries, totalSum, initColors);
+
+        donutChart = new ApexCharts(donutEl, {
             series: totalSum > 0 ? cleanedSeries : [1],
             labels: totalSum > 0 ? cleanedLabels : ['Belum ada data'],
             chart: {
                 type: 'donut',
                 height: 220
             },
-            colors: DONUT_COLORS,
+            colors: initColors,
             stroke: {
                 width: 3,
-                colors: ['#ffffff']
+                colors: [initSurface]
             },
             plotOptions: {
                 pie: {
@@ -620,14 +657,14 @@
                                 show: true,
                                 fontSize: '12px',
                                 fontWeight: 600,
-                                color: '#64748b',
+                                color: initMuted,
                                 offsetY: 18
                             },
                             value: {
                                 show: true,
                                 fontSize: '16px',
                                 fontWeight: 800,
-                                color: '#0f172a',
+                                color: initText,
                                 offsetY: -12,
                                 formatter: function (val) {
                                     return totalSum > 0 ? formatRp(val) : 'Rp0';
@@ -638,7 +675,7 @@
                                 label: 'Total',
                                 fontSize: '12px',
                                 fontWeight: 600,
-                                color: '#64748b',
+                                color: initMuted,
                                 formatter: function () {
                                     return totalSum > 0 ? formatRp(totalSum) : 'Rp0';
                                 }
@@ -664,6 +701,11 @@
         donutChart.render();
     }
 
+    document.addEventListener('mp:theme-changed', function (e) {
+        const nextTheme = (e && e.detail && e.detail.theme) ? e.detail.theme : getActiveThemeName();
+        syncDonutTheme(nextTheme);
+    });
+
     function closeExpenseModal() {
         $('#expenseDetailModal').removeClass('is-open');
     }
@@ -683,11 +725,14 @@
 
     function showAccountBreakdownPopup(title, totalVal, accounts) {
         const list = Array.isArray(accounts) ? accounts : [];
+        const primaryColor = getThemeCssVar('--mp-primary-strong', '#C9745E');
+        const borderColor = getThemeCssVar('--mp-border-subtle', '#EFECE5');
+
         let rowsHtml = '';
         if (list.length) {
             rowsHtml = '<div style="text-align:left; margin-top:10px; max-height:240px; overflow-y:auto;">'
                 + list.map(function (acc) {
-                    return '<div style="display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">'
+                    return '<div style="display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid ' + borderColor + '; font-size:13px;">'
                         + '<span>' + escapeHtml(acc.label || acc.name || '-') + '</span>'
                         + '<strong>' + formatRp(acc.balance || 0) + '</strong>'
                         + '</div>';
@@ -697,8 +742,8 @@
 
         Swal.fire({
             title: title,
-            html: '<div style="font-size:18px; font-weight:800; color:#b45309;">' + formatRp(totalVal) + '</div>' + rowsHtml,
-            confirmButtonColor: '#d97706'
+            html: '<div style="font-size:18px; font-weight:800; color:' + primaryColor + ';">' + formatRp(totalVal) + '</div>' + rowsHtml,
+            confirmButtonColor: primaryColor
         });
     }
 
