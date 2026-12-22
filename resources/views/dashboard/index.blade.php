@@ -20,7 +20,6 @@
             box-shadow: 0 0 0 3px var(--mp-focus-ring);
         }
 
-        /* Samakan kontrol filter bulan/tahun & tombol inline di card head */
         .mp-filter-form {
             display: flex;
             align-items: center;
@@ -69,7 +68,6 @@
             transform: scale(0.97);
         }
 
-        /* KPI buttons */
         .mp-kpi-btn {
             appearance: none;
             text-align: left;
@@ -97,7 +95,6 @@
             background: var(--mp-primary-soft-bg);
         }
 
-        /* Tiles (<a> & <button> disamakan total) */
         .mp-tile-btn {
             appearance: none;
             text-decoration: none;
@@ -180,19 +177,23 @@
             border-color: var(--mp-border);
         }
 
+        .mp-activity-left-inner {
+            min-width: 0;
+        }
+
         /* =========================================================
-           MODAL / BOTTOM SHEET — STICKY HEADER & SOFT PASTEL POLISH
+           MODAL DETAIL & SALDO — MOBILE SAFE-AREA & SYMMETRIC LAYOUT
            ========================================================= */
         .mp-modal-backdrop {
             display: none;
             position: fixed;
             inset: 0;
-            z-index: 60;
-            background: rgba(53, 46, 42, 0.30);
+            z-index: 1080;
+            background: rgba(53, 46, 42, 0.34);
             backdrop-filter: blur(4px);
             align-items: flex-end;
             justify-content: center;
-            padding: 12px;
+            padding: 10px 10px calc(76px + env(safe-area-inset-bottom, 0px));
         }
 
         .mp-modal-backdrop.is-open {
@@ -209,16 +210,16 @@
         .mp-modal-box {
             width: 100%;
             max-width: 720px;
-            height: 86dvh;
-            max-height: 86dvh;
+            height: 100%;
+            max-height: min(82dvh, 720px);
             overflow: hidden;
             display: flex;
             flex-direction: column;
             background: var(--mp-surface);
             border: 1px solid var(--mp-border);
-            border-radius: 24px 24px 18px 18px;
-            padding: 12px 16px 18px;
-            box-shadow: 0 18px 42px rgba(53, 46, 42, 0.16);
+            border-radius: 22px;
+            padding: 10px 14px 14px;
+            box-shadow: 0 18px 42px rgba(53, 46, 42, 0.18);
         }
 
         @media (min-width: 640px) {
@@ -238,12 +239,17 @@
             flex-shrink: 0;
         }
 
+        #expenseSearchInput,
+        #accountSearchInput {
+            margin-bottom: 10px;
+        }
+
         .mp-sheet-handle {
-            width: 42px;
+            width: 40px;
             height: 4px;
             border-radius: 999px;
             background: var(--mp-border);
-            margin: 0 auto 12px;
+            margin: 0 auto 10px;
             flex-shrink: 0;
         }
 
@@ -251,17 +257,18 @@
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 12px;
-            padding-bottom: 12px;
-            margin-bottom: 12px;
+            gap: 10px;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
             border-bottom: 1px solid var(--mp-border-subtle);
         }
 
         .mp-modal-title {
             margin: 0;
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 800;
             color: var(--mp-text);
+            line-height: 1.25;
         }
 
         .mp-modal-sub {
@@ -269,6 +276,7 @@
             font-size: 12px;
             color: var(--mp-text-muted);
             font-weight: 600;
+            font-variant-numeric: tabular-nums;
         }
 
         .mp-close-btn {
@@ -296,30 +304,46 @@
         .mp-sort-bar {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            flex-wrap: wrap;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding-bottom: 2px;
             margin-bottom: 10px;
+        }
+
+        .mp-sort-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .mp-sort-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--mp-text-muted);
+            flex-shrink: 0;
+        }
+
+        .mp-sort-chips {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
 
         .mp-sort-chip {
             appearance: none;
-            height: 32px;
+            height: 30px;
             border: 1px solid var(--mp-border);
             background: var(--mp-surface-soft);
             color: var(--mp-text-soft);
             border-radius: 999px;
-            padding: 0 12px;
-            font-size: 12px;
+            padding: 0 11px;
+            font-size: 11.5px;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-        }
-
-        .mp-sort-chip:hover {
-            border-color: var(--mp-primary);
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .mp-sort-chip.is-active {
@@ -329,11 +353,12 @@
         }
 
         .mp-modal-body {
-            flex: 1;
+            flex: 1 1 auto;
             min-height: 0;
             overflow-y: auto;
-            padding-right: 2px;
+            overflow-x: hidden;
             -webkit-overflow-scrolling: touch;
+            padding-right: 2px;
         }
 
         .mp-modal-list {
@@ -403,13 +428,14 @@
         .mp-exp-groups {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
 
         .mp-date-group {
-            border-radius: 18px;
-            padding: 10px;
+            border-radius: 16px;
+            padding: 8px;
             border: 1px solid var(--mp-border);
+            overflow: hidden;
         }
 
         .mp-date-group.is-day-odd {
@@ -424,17 +450,17 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            padding: 3px 6px 9px;
+            gap: 8px;
+            padding: 2px 4px 8px;
         }
 
         .mp-date-pill {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
-            font-size: 13px;
+            gap: 6px;
+            font-size: 12px;
             font-weight: 800;
-            padding: 4px 11px;
+            padding: 3px 10px;
             border-radius: 999px;
             background: var(--mp-surface);
             border: 1px solid var(--mp-border);
@@ -460,17 +486,20 @@
         .mp-exp-rows {
             display: flex;
             flex-direction: column;
-            gap: 7px;
+            gap: 6px;
         }
 
         .mp-exp-row {
-            border-radius: 14px;
-            padding: 11px 14px;
+            border-radius: 12px;
+            padding: 10px 12px;
             border: 1px solid var(--mp-border-subtle);
             background: var(--mp-surface);
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-content: start;
+            gap: 5px;
+            height: auto;
+            min-height: 0;
         }
 
         .mp-exp-row.is-row-even {
@@ -482,20 +511,20 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
             align-items: baseline;
-            gap: 12px;
+            gap: 10px;
         }
 
         .mp-exp-title {
             margin: 0;
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 800;
             color: var(--mp-text);
-            line-height: 1.35;
+            line-height: 1.3;
             overflow-wrap: anywhere;
         }
 
         .mp-exp-amount {
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 800;
             color: var(--mp-primary-strong);
             white-space: nowrap;
@@ -504,22 +533,22 @@
 
         .mp-exp-bottom {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 5px;
+            min-width: 0;
         }
 
         .mp-exp-meta {
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 600;
             color: var(--mp-text-muted);
             display: flex;
             flex-wrap: wrap;
-            gap: 4px 10px;
             align-items: center;
+            gap: 4px 8px;
+            line-height: 1.35;
             min-width: 0;
-            flex: 1 1 240px;
         }
 
         .mp-exp-voucher {
@@ -535,35 +564,35 @@
         .mp-exp-credits {
             display: flex;
             flex-wrap: wrap;
-            gap: 5px;
-            justify-content: flex-end;
-            margin-left: auto;
+            gap: 4px;
+            width: 100%;
         }
 
         .mp-credit-chip {
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
-            padding: 3px 9px;
+            padding: 2px 8px;
             border-radius: 999px;
             background: var(--mp-primary-soft-bg);
             color: var(--mp-primary-ink);
             border: 1px solid var(--mp-border-subtle);
-            white-space: nowrap;
+            line-height: 1.35;
+            max-width: 100%;
+            overflow-wrap: anywhere;
         }
 
-        @media (max-width: 560px) {
+        @media (min-width: 640px) {
             .mp-exp-bottom {
-                flex-direction: column;
-                align-items: flex-start;
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
             }
 
             .mp-exp-credits {
-                margin-left: 0;
-                justify-content: flex-start;
-            }
-
-            .mp-credit-chip {
-                white-space: normal;
+                width: auto;
+                justify-content: flex-end;
+                margin-left: auto;
             }
         }
     </style>
@@ -741,7 +770,7 @@
                     <div class="mp-activity-item">
                         <div class="mp-activity-left">
                             <span class="mp-activity-icon"><i class="fa fa-arrow-up"></i></span>
-                            <div style="min-width:0;">
+                            <div class="mp-activity-left-inner">
                                 <p class="mp-activity-code">{{ $exp['label'] ?? 'Pengeluaran' }}</p>
                                 <p class="mp-activity-desc">
                                     {{ $expDesc }}
@@ -768,7 +797,7 @@
         </section>
     </main>
 
-    {{-- MODAL DETAIL PENGELUARAN (STICKY HEADER + GRUP TANGGAL GANJIL/GENAP + ZEBRA ROW) --}}
+    {{-- MODAL DETAIL PENGELUARAN --}}
     <div id="expenseDetailModal" class="mp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
         <div class="mp-modal-box">
             <div class="mp-sheet-handle"></div>
@@ -783,8 +812,8 @@
             </div>
 
             <div class="mp-sort-bar">
-                <span style="font-size:12px;font-weight:700;color:var(--mp-text-muted);">Urutan:</span>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="mp-sort-label">Urutan:</span>
+                <div class="mp-sort-chips">
                     <button type="button" class="mp-sort-chip is-active" data-sort="date_desc">Tanggal DESC</button>
                     <button type="button" class="mp-sort-chip" data-sort="date_asc">Tanggal ASC</button>
                     <button type="button" class="mp-sort-chip" data-sort="amount_desc">Nominal DESC</button>
@@ -794,7 +823,6 @@
             <input type="text"
                 id="expenseSearchInput"
                 class="mp-input"
-                style="margin-bottom:12px;"
                 placeholder="Cari catatan, voucher, akun, lawan, pembuat, atau tanggal..."
                 autocomplete="off">
 
@@ -804,7 +832,7 @@
         </div>
     </div>
 
-    {{-- MODAL SALDO AKUN (KAS / POOL / TOTAL ASET) --}}
+    {{-- MODAL SALDO AKUN --}}
     <div id="accountDetailModal" class="mp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
         <div class="mp-modal-box">
             <div class="mp-sheet-handle"></div>
@@ -826,7 +854,6 @@
             <input type="text"
                 id="accountSearchInput"
                 class="mp-input"
-                style="margin-bottom:10px;"
                 placeholder="Cari nama atau kode akun..."
                 autocomplete="off">
 
@@ -841,6 +868,8 @@
 <script>
 (function ($) {
     'use strict';
+
+
 
     const shared = window.mpShared || {};
     const escapeHtml = shared.escapeHtml || function (v) {
