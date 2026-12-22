@@ -2,9 +2,49 @@
 
 @section('page_class', 'mp-page--form')
 
+@section('head_extra')
+<style>
+    .mp-muted-note {
+        color: var(--mp-text-muted);
+    }
+
+    .mp-voucher-chip {
+        margin-left: 6px;
+    }
+
+    .mp-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .mp-sheet-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--mp-text);
+    }
+
+    .mp-picker-empty {
+        text-align: center;
+        color: var(--mp-text-muted);
+        font-size: 13px;
+        padding: 20px;
+    }
+
+    .mp-num-input {
+        text-align: right;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+</style>
+@endsection
+
 @section('content')
     @php
-    $groupBadge = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
+        $groupBadge = (isset($activeGroup) && !empty($activeGroup->group_name)) ? (string) $activeGroup->group_name : 'house1';
         $isEditQuick = isset($isEditQuick) && $isEditQuick && isset($editMutation);
         $safeExpenseCoas = isset($expenseCoas) ? $expenseCoas : [];
         $safeIncomeCoas = isset($incomeCoas) ? $incomeCoas : [];
@@ -34,10 +74,10 @@
             : route('account-mutation.quick.store');
     @endphp
 
-@include('partials.page-hero', [
+    @include('partials.page-hero', [
         'heroTitle'  => $isEditQuick ? 'Edit Quick Entry' : 'Quick Entry',
         'backUrl'    => route('account-mutation.index'),
-        'groupBadge' => $groupBadge ?? 'house1',
+        'groupBadge' => $groupBadge,
     ])
 
     <main class="mp-main mp-main--narrow">
@@ -60,7 +100,7 @@
                     <h2 class="mp-card-title">
                         Akun &amp; Tanggal
                         @if ($isEditQuick && !empty($editMutation->voucher_number))
-                            <span class="mp-badge-group" style="margin-left:6px;">{{ $editMutation->voucher_number }}</span>
+                            <span class="mp-badge-group mp-voucher-chip">{{ $editMutation->voucher_number }}</span>
                         @endif
                     </h2>
                     <span class="mp-badge-group">
@@ -133,7 +173,7 @@
                 <div class="mp-card-head">
                     <div>
                         <h2 class="mp-card-title">Rincian Nominal &amp; Keterangan</h2>
-                        <small style="color:var(--mp-text-muted);">Bisa tambah lebih dari 1 baris nominal + note</small>
+                        <small class="mp-muted-note">Bisa tambah lebih dari 1 baris nominal + note</small>
                     </div>
                     <button type="button" class="mp-btn mp-btn-soft-amber" id="btn-add-quick-item-top">
                         <i class="fa fa-plus"></i><span>Tambah</span>
@@ -170,9 +210,9 @@
     <div id="qmPickerBackdrop" class="mp-backdrop"></div>
     <div id="qmPickerSheet" class="mp-sheet" role="dialog" aria-modal="true" aria-labelledby="qmPickerTitle">
         <div class="mp-sheet-handle"></div>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-            <h6 style="margin:0; font-size:16px; font-weight:700; color:var(--mp-text);" id="qmPickerTitle">Pilih Akun COA</h6>
-            <button type="button" id="btnCloseQmPicker" class="mp-btn-del-item">
+        <div class="mp-sheet-head">
+            <h6 class="mp-sheet-title" id="qmPickerTitle">Pilih Akun COA</h6>
+            <button type="button" id="btnCloseQmPicker" class="mp-btn-del-item" aria-label="Tutup">
                 <i class="fa fa-times"></i>
             </button>
         </div>
@@ -184,7 +224,38 @@
 @section('script')
 <script>
 (function ($) {
-    const { escapeHtml, digitsOnly, formatDotThousands, formatRp, warn } = window.mpShared;
+    'use strict';
+
+    const shared = window.mpShared || {};
+    const escapeHtml = shared.escapeHtml || function (v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    const digitsOnly = shared.digitsOnly || function (v) {
+        return String(v || '').replace(/\D+/g, '');
+    };
+    const formatDotThousands = shared.formatDotThousands || function (v) {
+        const d = digitsOnly(v);
+        if (!d) return '';
+        return (parseInt(d, 10) || 0).toLocaleString('id-ID');
+    };
+    const formatRp = shared.formatRp || function (n) {
+        return 'Rp' + (Number(n) || 0).toLocaleString('id-ID');
+    };
+    const warn = shared.warn || function (msg, title) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ title: title || 'Perhatian', text: msg, icon: 'warning' });
+        } else {
+            window.alert((title ? title + ': ' : '') + msg);
+        }
+    };
+
+    function getThemeVar(name, fallback) {
+        const el = document.querySelector('[data-mp-theme]') || document.documentElement;
+        const val = getComputedStyle(el).getPropertyValue(name).trim();
+        return val || fallback;
+    }
+
     const IS_EDIT_QUICK = {!! json_encode($isEditQuick) !!};
     const EXPENSE_COAS = {!! json_encode($safeExpenseCoas) !!};
     const INCOME_COAS = {!! json_encode($safeIncomeCoas) !!};
@@ -206,7 +277,14 @@
     let pickerMode = null;
 
     function toAmountInt(val) {
-        const d = digitsOnly(val);
+        if (typeof val === 'number' && Number.isFinite(val)) {
+            return Math.round(val);
+        }
+        const str = String(val ?? '').trim();
+        if (/^-?\d+(\.\d+)?$/.test(str)) {
+            return Math.round(parseFloat(str));
+        }
+        const d = digitsOnly(str);
         return d ? (parseInt(d, 10) || 0) : 0;
     }
 
@@ -231,7 +309,8 @@
 
     function addQuickItemCard(data = {}) {
         const idx = $itemsContainer.find('.mp-item-card').length;
-        const formattedAmt = data.amount ? formatDotThousands(data.amount) : '';
+        const amtNum = toAmountInt(data.amount);
+        const formattedAmt = amtNum > 0 ? formatDotThousands(amtNum) : '';
         const descVal = data.description || '';
 
         const html = `
@@ -247,8 +326,7 @@
                         <label class="mp-label">Nominal (Rp) *</label>
                         <input type="text"
                             name="items[${idx}][amount]"
-                            class="mp-input q-item-amount"
-                            style="text-align:right; font-weight:700;"
+                            class="mp-input mp-num-input q-item-amount"
                             inputmode="numeric"
                             pattern="[0-9.]*"
                             autocomplete="off"
@@ -320,7 +398,7 @@
         });
 
         if (!filtered.length) {
-            $('#qmPickerList').html('<div style="text-align:center; color:var(--mp-text-muted); font-size:13px; padding:20px;">Tidak ada akun COA cocok.</div>');
+            $('#qmPickerList').html('<div class="mp-picker-empty">Tidak ada akun COA cocok.</div>');
             return;
         }
 
@@ -365,6 +443,9 @@
     }
 
     function showNextActionChoice(message) {
+        const primaryColor = getThemeVar('--mp-primary-strong', '#c88d63');
+        const secondaryColor = getThemeVar('--mp-primary-ink', '#5c3317');
+
         if (typeof Swal === 'undefined') {
             if (window.confirm((message || 'Berhasil tersimpan.') + '\n\nKlik OK untuk input lagi, atau Cancel untuk ke Dashboard.')) {
                 resetItemsForNextEntry();
@@ -379,7 +460,7 @@
             text: message || 'Mutasi cepat berhasil disimpan.',
             icon: 'success',
             confirmButtonText: 'OK',
-            confirmButtonColor: '#E6A97A',
+            confirmButtonColor: primaryColor,
             timer: 1400,
             timerProgressBar: true,
             showConfirmButton: true
@@ -391,8 +472,8 @@
                 showCancelButton: true,
                 confirmButtonText: '<i class="fa fa-plus"></i> Input Lagi',
                 cancelButtonText: '<i class="fa fa-home"></i> Ke Dashboard',
-                confirmButtonColor: '#E6A97A',
-                cancelButtonColor: '#5C3317',
+                confirmButtonColor: primaryColor,
+                cancelButtonColor: secondaryColor,
                 allowOutsideClick: false
             });
         }).then(function (choice) {
@@ -526,7 +607,6 @@
             return;
         }
 
-        // Mode Edit Quick Entry: submit form biasa (PUT) ke route update
         if (IS_EDIT_QUICK) {
             $itemsContainer.find('.q-item-amount').each(function () {
                 $(this).val(String(toAmountInt($(this).val())));
@@ -534,19 +614,19 @@
             return;
         }
 
-        // Mode Create Quick Entry: submit via AJAX JSON + pilihan lanjutan
         e.preventDefault();
         const $form = $(this);
         const $submitBtn = $form.find('button[type="submit"]');
         const originalBtnHtml = $submitBtn.html();
 
-        const serializedParts = [];
-        serializedParts.push('_token=' + encodeURIComponent($form.find('input[name="_token"]').val() || ''));
-        serializedParts.push('entry_type=' + encodeURIComponent($typeInput.val() || 'expense'));
-        serializedParts.push('category_coa_id=' + encodeURIComponent(catId));
-        serializedParts.push('asset_coa_id=' + encodeURIComponent(assetId));
-        serializedParts.push('date=' + encodeURIComponent(dateVal));
-        serializedParts.push('note=' + encodeURIComponent(String($('#quick-note').val() || '').trim()));
+        const serializedParts = [
+            '_token=' + encodeURIComponent($form.find('input[name="_token"]').val() || ''),
+            'entry_type=' + encodeURIComponent($typeInput.val() || 'expense'),
+            'category_coa_id=' + encodeURIComponent(catId),
+            'asset_coa_id=' + encodeURIComponent(assetId),
+            'date=' + encodeURIComponent(dateVal),
+            'note=' + encodeURIComponent(String($('#quick-note').val() || '').trim())
+        ];
 
         $itemsContainer.find('.mp-item-card').each(function (idx) {
             const $c = $(this);
@@ -574,9 +654,7 @@
             error: function (xhr) {
                 $submitBtn.prop('disabled', false).html(originalBtnHtml);
                 let errMsg = 'Gagal menyimpan mutasi cepat.';
-                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.message) {
-                    errMsg = xhr.responseJSON.message;
-                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                if (xhr.responseJSON && xhr.responseJSON.message) {
                     errMsg = xhr.responseJSON.message;
                 }
                 warn(errMsg, 'Gagal Menyimpan');
@@ -585,7 +663,12 @@
     });
 
     if (FLASH_STATUS && typeof Swal !== 'undefined') {
-        Swal.fire({ title: 'Berhasil', text: FLASH_STATUS, icon: 'success', confirmButtonColor: '#E6A97A' });
+        Swal.fire({
+            title: 'Berhasil',
+            text: FLASH_STATUS,
+            icon: 'success',
+            confirmButtonColor: getThemeVar('--mp-primary-strong', '#c88d63')
+        });
     }
 
     if (OLD_ASSET_ID) {

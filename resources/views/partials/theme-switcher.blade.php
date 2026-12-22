@@ -1,116 +1,227 @@
 @php
-    $themeConfig = [
-        'gojo-young' => [
-            'src'   => asset('image_theme/GojoSatoruYoung.png'),
-            'scale' => 1.7,
-            'x'     => '0px',
-            'y'     => '0px',
-            'pos'   => 'center bottom',
-        ],
-        'gojo' => [
-            'src'   => asset('image_theme/SatoruGojo.png'),
-            'scale' => 1.6,
-            'x'     => '0px',
-            'y'     => '0px',
-            'pos'   => 'center bottom',
-        ],
-        'eren' => [
-            'src'   => asset('image_theme/ErenYeager.png'),
-            'scale' => 1.8,
-            'x'     => '0px',
-            'y'     => '0px',
-            'pos'   => 'center bottom',
-        ],
-        'cyber-red' => [
-            'src'   => asset('image_theme/CyberRed.png'),
-            'scale' => 1.4,
-            'x'     => '0px',
-            'y'     => '0px',
-            'pos'   => 'center bottom',
-        ],
-        'zenitsu' => [
-            'src'   => asset('image_theme/Zenitsu.png'),
-            'scale' => 1.8,
-            'x'     => '0px',
-            'y'     => '0px',
-            'pos'   => 'center bottom',
-        ],
-        'zoro' => [
-            'src'   => asset('image_theme/Zoro.png'),
-            'scale' => 2.1,
-            'x'     => '0px',
-            'y'     => '0px',
-            'pos'   => 'center bottom',
-        ],
-    ];
+    $themeConfig = (isset($themeConfig) && is_array($themeConfig) && count($themeConfig) > 0)
+        ? $themeConfig
+        : [
+            'gojo-young' => [
+                'label'  => 'Gojo Young',
+                'src'    => asset('image_theme/GojoSatoruYoung.png'),
+                'scale'  => 1.7,
+                'x'      => '0px',
+                'y'      => '0px',
+                'pos'    => 'center bottom',
+                'swatch' => 'var(--mp-primary-strong)',
+                'border' => 'var(--mp-text)',
+            ],
+            'gojo' => [
+                'label'  => 'Gojo',
+                'src'    => asset('image_theme/SatoruGojo.png'),
+                'scale'  => 1.6,
+                'x'      => '0px',
+                'y'      => '0px',
+                'pos'    => 'center bottom',
+                'swatch' => 'var(--mp-primary)',
+                'border' => 'var(--mp-primary-ink)',
+            ],
+            'eren' => [
+                'label'  => 'Eren Yeager',
+                'src'    => asset('image_theme/ErenYeager.png'),
+                'scale'  => 1.8,
+                'x'      => '0px',
+                'y'      => '0px',
+                'pos'    => 'center bottom',
+                'swatch' => 'var(--mp-text-soft)',
+                'border' => 'var(--mp-text)',
+            ],
+            'cyber-red' => [
+                'label'  => 'Cyber Red',
+                'src'    => asset('image_theme/CyberRed.png'),
+                'scale'  => 1.4,
+                'x'      => '0px',
+                'y'      => '0px',
+                'pos'    => 'center bottom',
+                'swatch' => 'var(--mp-danger-ink)',
+                'border' => 'var(--mp-text)',
+            ],
+            'zenitsu' => [
+                'label'  => 'Zenitsu',
+                'src'    => asset('image_theme/Zenitsu.png'),
+                'scale'  => 1.8,
+                'x'      => '0px',
+                'y'      => '0px',
+                'pos'    => 'center bottom',
+                'swatch' => 'var(--mp-primary-start)',
+                'border' => 'var(--mp-text)',
+            ],
+            'zoro' => [
+                'label'  => 'Zoro',
+                'src'    => asset('image_theme/Zoro.png'),
+                'scale'  => 2.1,
+                'x'      => '0px',
+                'y'      => '0px',
+                'pos'    => 'center bottom',
+                'swatch' => 'var(--mp-accent-lime-ink)',
+                'border' => 'var(--mp-text)',
+            ],
+        ];
+
     $defaultThemeImage = asset('image_theme/theme-default.png');
+    $themeKeys = array_keys($themeConfig);
+    $defaultThemeKey = in_array('gojo-young', $themeKeys, true) ? 'gojo-young' : ($themeKeys[0] ?? 'default');
 @endphp
 
-<div id="mpThemeBackdrop" class="mp-backdrop" style="display:none; z-index:1085;"></div>
+<style>
+    .mp-theme-backdrop {
+        display: none;
+        z-index: 1085;
+    }
 
-<div id="mpThemeSheet" class="mp-sheet" role="dialog" aria-modal="true" aria-labelledby="mpThemeSheetTitle" style="z-index:1090;">
+    .mp-theme-sheet {
+        z-index: 1090;
+    }
+
+    .mp-theme-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .mp-theme-sheet-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--mp-text);
+    }
+
+    .mp-theme-sheet-sub {
+        color: var(--mp-text-muted);
+    }
+
+    .mp-theme-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    @media (max-width: 420px) {
+        .mp-theme-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .mp-theme-option {
+        appearance: none;
+        font-family: inherit;
+        height: 44px;
+        justify-content: flex-start;
+        padding: 0 11px;
+        gap: 8px;
+        border-radius: 14px;
+        border: 1px solid var(--mp-border);
+        background: var(--mp-surface-soft);
+        color: var(--mp-text);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        min-width: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .mp-theme-option span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mp-theme-option.is-active {
+        background: var(--mp-primary-soft-bg);
+        border-color: var(--mp-primary-strong);
+        color: var(--mp-primary-ink);
+        box-shadow: 0 0 0 2px var(--mp-focus-ring);
+    }
+
+    .mp-theme-swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        display: inline-block;
+        flex-shrink: 0;
+        border: 1.5px solid var(--mp-border);
+        background: var(--mp-primary);
+    }
+</style>
+
+<div id="mpThemeBackdrop" class="mp-backdrop mp-theme-backdrop"></div>
+
+<div id="mpThemeSheet" class="mp-sheet mp-theme-sheet" role="dialog" aria-modal="true" aria-labelledby="mpThemeSheetTitle">
     <div class="mp-sheet-handle"></div>
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+    <div class="mp-theme-sheet-head">
         <div>
-            <h6 id="mpThemeSheetTitle" style="margin:0; font-size:16px; font-weight:800; color:var(--mp-text);">Pilih Tema</h6>
-            <small style="color:var(--mp-text-muted);">Langsung diterapkan &amp; disimpan di browser</small>
+            <h6 id="mpThemeSheetTitle" class="mp-theme-sheet-title">Pilih Tema</h6>
+            <small class="mp-theme-sheet-sub">Langsung diterapkan &amp; disimpan di browser</small>
         </div>
         <button type="button" class="mp-close-btn" id="btnCloseMpThemeSheet" aria-label="Tutup">
             <i class="fa fa-times"></i>
         </button>
     </div>
 
-    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:12px;">
-        <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="gojo-young" style="height:44px; justify-content:flex-start; padding:0 12px;">
-            <span style="width:14px; height:14px; border-radius:999px; background:#A83E2C; border:1px solid #2B2623; display:inline-block; flex-shrink:0;"></span>
-            <span>Gojo Young</span>
-        </button>
-
-        <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="gojo" style="height:44px; justify-content:flex-start; padding:0 12px;">
-            <span style="width:14px; height:14px; border-radius:999px; background:#8B64F0; border:1px solid #312E55; display:inline-block; flex-shrink:0;"></span>
-            <span>Gojo</span>
-        </button>
-
-       <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="eren" style="height:44px; justify-content:flex-start; padding:0 12px;">
-            <span style="width:14px; height:14px; border-radius:999px; background:#3A3430; border:1px solid #23201D; display:inline-block; flex-shrink:0;"></span>
-            <span>Eren Yeager</span>
-        </button>
-
-       <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="cyber-red" style="height:44px; justify-content:flex-start; padding:0 12px;">
-            <span style="width:14px; height:14px; border-radius:999px; background:#D93B4A; border:1px solid #1F2024; display:inline-block; flex-shrink:0;"></span>
-            <span>Cyber Red</span>
-        </button>
-
-       <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="zenitsu" style="height:44px; justify-content:flex-start; padding:0 12px;">
-            <span style="width:14px; height:14px; border-radius:999px; background:#E6911C; border:1px solid #1E1D1B; display:inline-block; flex-shrink:0;"></span>
-            <span>Zenitsu</span>
-        </button>
-
-       <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="zoro" style="height:44px; justify-content:flex-start; padding:0 12px;">
-            <span style="width:14px; height:14px; border-radius:999px; background:#33563B; border:1px solid #1C241E; display:inline-block; flex-shrink:0;"></span>
-            <span>Zoro</span>
-        </button>
+    <div class="mp-theme-grid">
+        @foreach ($themeConfig as $key => $cfg)
+            @php
+                $label = $cfg['label'] ?? $key;
+                $swatch = $cfg['swatch'] ?? 'var(--mp-primary)';
+                $border = $cfg['border'] ?? 'var(--mp-text)';
+            @endphp
+            <button type="button" class="mp-chip-btn mp-theme-option" data-theme-choice="{{ $key }}">
+                <span class="mp-theme-swatch"
+                    data-mp-theme="{{ $key }}"
+                    style="background: {{ $swatch }}; border-color: {{ $border }};"></span>
+                <span>{{ $label }}</span>
+            </button>
+        @endforeach
     </div>
 </div>
 
 <script>
 (function () {
-    var VALID_THEMES = ['gojo-young', 'gojo','eren','cyber-red','zenitsu','zoro'];
+    'use strict';
+
     var THEME_CONFIG = @json($themeConfig);
+    var VALID_THEMES = Object.keys(THEME_CONFIG || {});
+    var DEFAULT_THEME = @json($defaultThemeKey);
     var DEFAULT_THEME_IMAGE = @json($defaultThemeImage);
 
     var backdrop = document.getElementById('mpThemeBackdrop');
     var sheet = document.getElementById('mpThemeSheet');
     var closeTimer = null;
 
+    function resolveThemeKey(theme) {
+        if (theme && VALID_THEMES.indexOf(theme) !== -1) {
+            return theme;
+        }
+        return DEFAULT_THEME;
+    }
+
     function getCurrentTheme() {
         var cur = (document.body && document.body.getAttribute('data-mp-theme')) ||
                   document.documentElement.getAttribute('data-mp-theme');
-        return VALID_THEMES.indexOf(cur) !== -1 ? cur : 'gojo-young';
+        if (cur && VALID_THEMES.indexOf(cur) !== -1) {
+            return cur;
+        }
+        try {
+            var saved = localStorage.getItem('mp_theme');
+            if (saved && VALID_THEMES.indexOf(saved) !== -1) {
+                return saved;
+            }
+        } catch (e) {}
+        return DEFAULT_THEME;
     }
 
     function getThemeMeta(theme) {
-        var cfg = (THEME_CONFIG && THEME_CONFIG[theme]) ? THEME_CONFIG[theme] : {};
+        var key = resolveThemeKey(theme);
+        var cfg = (THEME_CONFIG && THEME_CONFIG[key]) ? THEME_CONFIG[key] : {};
         return {
             src: cfg.src || DEFAULT_THEME_IMAGE,
             scale: (typeof cfg.scale === 'number' && !isNaN(cfg.scale)) ? cfg.scale : 1,
@@ -157,7 +268,7 @@
     }
 
     function applyTheme(theme) {
-        var next = VALID_THEMES.indexOf(theme) !== -1 ? theme : 'gojo-young';
+        var next = resolveThemeKey(theme);
         document.documentElement.setAttribute('data-mp-theme', next);
         if (document.body) {
             document.body.setAttribute('data-mp-theme', next);

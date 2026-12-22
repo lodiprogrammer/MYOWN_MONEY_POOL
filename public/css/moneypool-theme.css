@@ -333,7 +333,7 @@ html, body {
 
 .mp-hero {
     position: relative;
-    background: linear-gradient(125deg, var(--mp-hero-start) 0%, var(--mp-hero-mid) 55%, var(--mp-hero-end) 100%);
+    background: var(--mp-surface-soft);
     border-bottom: 1px solid var(--mp-border);
     padding: 22px 18px 20px;
     overflow: visible;
@@ -503,7 +503,7 @@ html, body {
     border-radius: 22px;
     overflow: hidden;
     border: 1px solid var(--mp-border);
-    background: linear-gradient(115deg, var(--mp-hero-start) 0%, var(--mp-hero-mid) 56%, var(--mp-hero-end) 100%);
+    background: var(--mp-surface);
     box-shadow: var(--mp-shadow-card);
     z-index: 0;
     pointer-events: none;
@@ -817,9 +817,9 @@ textarea.mp-input {
 }
 
 .mp-btn-amber {
-    background: linear-gradient(180deg, var(--mp-primary-start) 0%, var(--mp-peach) 100%);
+    background: var(--mp-primary-soft-bg);
     color: var(--mp-primary-ink);
-    border: 1px solid var(--mp-primary-strong);
+    border: 1px solid var(--mp-primary);
     box-shadow: var(--mp-shadow-card);
 }
 
@@ -1864,38 +1864,43 @@ textarea.mp-input {
 }
 
 .mp-modal-box {
-    background: var(--mp-surface);
     width: 100%;
-    max-width: 580px;
-    max-height: 85vh;
-    border-radius: 24px 24px 0 0;
-    padding: 16px 18px 22px;
+    max-width: 720px;
+    height: 86vh;
+    max-height: 86vh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: var(--mp-shadow-card);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    border-radius: 24px 24px 18px 18px;
+    padding: 12px 16px 18px;
+    box-shadow: 0 18px 42px rgba(53, 46, 42, 0.16);
 }
 
 @media (min-width: 640px) {
     .mp-modal-box {
-        border-radius: 22px;
-        max-height: 82vh;
+        height: 84vh;
+        max-height: 84vh;
+        border-radius: 24px;
+        padding: 14px 20px 20px;
     }
 }
 
-.mp-modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--mp-border-subtle);
+.mp-modal-head,
+.mp-sort-bar,
+.mp-acc-summary,
+#expenseSearchInput,
+#accountSearchInput {
+    flex-shrink: 0;
 }
 
-.mp-modal-title {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 800;
-    color: var(--mp-text);
+.mp-modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
 }
 
 .mp-close-btn {
@@ -2359,4 +2364,334 @@ textarea.mp-input {
 .mp-btn-cancel:hover {
     border-color: var(--mp-primary-strong);
     color: var(--mp-text);
+}
+
+/* =========================================================
+   MODAL / BOTTOM SHEET — SOFT PASTEL POLISH
+   ========================================================= */
+.mp-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(53, 46, 42, 0.30);
+    backdrop-filter: blur(4px);
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+}
+
+.mp-modal-backdrop.is-open {
+    display: flex;
+}
+
+@media (min-width: 640px) {
+    .mp-modal-backdrop.is-open {
+        align-items: center;
+        padding: 20px;
+    }
+}
+
+.mp-modal-box {
+    width: 100%;
+    max-width: 700px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    border-radius: 24px 24px 18px 18px;
+    padding: 12px 16px 20px;
+    box-shadow: 0 18px 42px rgba(53, 46, 42, 0.16);
+}
+
+@media (min-width: 640px) {
+    .mp-modal-box {
+        border-radius: 24px;
+        padding: 14px 20px 22px;
+    }
+}
+
+.mp-sheet-handle {
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--mp-border);
+    margin: 0 auto 12px;
+}
+
+.mp-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--mp-border-subtle);
+}
+
+.mp-modal-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--mp-text);
+}
+
+.mp-modal-sub {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--mp-text-muted);
+    font-weight: 600;
+}
+
+.mp-close-btn {
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-soft);
+    color: var(--mp-text);
+    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.mp-close-btn:hover {
+    border-color: var(--mp-primary);
+    background: var(--mp-primary-soft-bg);
+    color: var(--mp-primary-ink);
+}
+
+/* Filter / sort chips */
+.mp-sort-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mp-sort-chip {
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-soft);
+    color: var(--mp-text-soft);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mp-sort-chip.is-active {
+    background: var(--mp-primary-soft-bg);
+    border-color: var(--mp-primary);
+    color: var(--mp-primary-ink);
+}
+
+/* List umum (modal Kas / Pool / Aset) */
+.mp-modal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mp-account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 15px;
+    border: 1px solid var(--mp-border-subtle);
+    background: var(--mp-surface-soft);
+}
+
+.mp-account-row:nth-child(even) {
+    background: var(--mp-surface);
+}
+
+/* =========================================================
+   DETAIL PENGELUARAN — GRUP TANGGAL GANJIL/GENAP & ZEBRA ROW
+   ========================================================= */
+.mp-exp-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mp-date-group {
+    border-radius: 18px;
+    padding: 10px;
+    border: 1px solid var(--mp-border-subtle);
+}
+
+/* Tanggal ganjil vs genap (pakai token tema biar selalu soft pastel) */
+.mp-date-group.is-day-odd {
+    background: var(--mp-accent-sky-bg);
+    border-color: color-mix(in srgb, var(--mp-sky) 65%, var(--mp-border));
+}
+
+.mp-date-group.is-day-even {
+    background: var(--mp-accent-lime-bg);
+    border-color: color-mix(in srgb, var(--mp-lime) 65%, var(--mp-border));
+}
+
+.mp-date-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 8px 9px;
+}
+
+.mp-date-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    color: var(--mp-text);
+}
+
+.mp-date-group.is-day-odd .mp-date-pill {
+    color: var(--mp-accent-sky-ink);
+}
+
+.mp-date-group.is-day-even .mp-date-pill {
+    color: var(--mp-accent-lime-ink);
+}
+
+.mp-date-total {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--mp-text-soft);
+}
+
+.mp-exp-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+/* Zebra per baris di dalam tanggal yang sama */
+.mp-exp-row {
+    border-radius: 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--mp-border-subtle);
+    background: var(--mp-surface);
+}
+
+.mp-exp-row.is-row-even {
+    background: var(--mp-surface-soft);
+    border-color: var(--mp-border);
+}
+
+.mp-exp-row {
+    border-radius: 14px;
+    padding: 11px 14px;
+    border: 1px solid var(--mp-border-subtle);
+    background: var(--mp-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mp-exp-row.is-row-even {
+    background: var(--mp-surface-soft);
+    border-color: var(--mp-border);
+}
+
+.mp-exp-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.mp-exp-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--mp-text);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.mp-exp-amount {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--mp-primary-strong);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-exp-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mp-exp-meta {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mp-text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+    min-width: 0;
+    flex: 1 1 240px;
+}
+
+.mp-exp-voucher {
+    background: var(--mp-surface-soft);
+    border: 1px solid var(--mp-border);
+    border-radius: 7px;
+    padding: 1px 7px;
+    font-weight: 700;
+    color: var(--mp-text-soft);
+    white-space: nowrap;
+}
+
+.mp-exp-credits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.mp-credit-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--mp-primary-soft-bg);
+    color: var(--mp-primary-ink);
+    border: 1px solid var(--mp-border-subtle);
+    white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+    .mp-exp-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .mp-exp-credits {
+        margin-left: 0;
+        justify-content: flex-start;
+    }
+
+    .mp-credit-chip {
+        white-space: normal;
+    }
 }

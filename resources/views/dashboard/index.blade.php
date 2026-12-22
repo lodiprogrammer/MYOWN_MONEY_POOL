@@ -2,6 +2,571 @@
 
 @section('head_extra')
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        /* =========================================================
+           DASHBOARD BUTTON CONSISTENCY & SOFT PASTEL POLISH
+           ========================================================= */
+        .mp-main button,
+        .mp-main a.mp-tile-btn,
+        .mp-modal-backdrop button {
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .mp-main :is(button, a.mp-tile-btn, .mp-control):focus-visible,
+        .mp-modal-backdrop :is(button, input):focus-visible {
+            outline: none;
+            border-color: var(--mp-primary-strong);
+            box-shadow: 0 0 0 3px var(--mp-focus-ring);
+        }
+
+        /* Samakan kontrol filter bulan/tahun & tombol inline di card head */
+        .mp-filter-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mp-filter-form .mp-control {
+            height: 36px;
+            padding: 0 11px;
+            border-radius: 12px;
+            border: 1px solid var(--mp-border);
+            background: var(--mp-surface-soft);
+            color: var(--mp-text);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mp-btn-action {
+            height: 36px;
+            padding: 0 13px;
+            border-radius: 12px;
+            border: 1px solid var(--mp-primary);
+            background: var(--mp-primary-soft-bg);
+            color: var(--mp-primary-ink);
+            font-size: 12.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .mp-btn-action:hover {
+            background: var(--mp-primary);
+            border-color: var(--mp-primary-strong);
+            color: var(--mp-surface);
+        }
+
+        .mp-btn-action:active {
+            transform: scale(0.97);
+        }
+
+        /* KPI buttons */
+        .mp-kpi-btn {
+            appearance: none;
+            text-align: left;
+            width: 100%;
+            border: 1px solid var(--mp-border);
+            background: var(--mp-surface);
+            border-radius: 18px;
+            padding: 14px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+            box-shadow: var(--mp-shadow-card);
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .mp-kpi-btn:hover {
+            border-color: var(--mp-primary);
+            background: var(--mp-surface-soft);
+        }
+
+        .mp-kpi-btn:active {
+            transform: scale(0.98);
+            background: var(--mp-primary-soft-bg);
+        }
+
+        /* Tiles (<a> & <button> disamakan total) */
+        .mp-tile-btn {
+            appearance: none;
+            text-decoration: none;
+            width: 100%;
+            min-height: 82px;
+            border: 1px solid var(--mp-border-subtle);
+            background: var(--mp-surface);
+            border-radius: 18px;
+            padding: 12px 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: var(--mp-shadow-card);
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .mp-tile-btn:hover {
+            border-color: var(--mp-primary);
+            background: var(--mp-surface-soft);
+        }
+
+        .mp-tile-btn:active {
+            transform: scale(0.97);
+            background: var(--mp-primary-soft-bg);
+        }
+
+        .mp-tile-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--mp-primary-soft-bg);
+            color: var(--mp-primary-ink);
+            font-size: 14px;
+        }
+
+        .mp-tile-icon.is-sage {
+            background: var(--mp-accent-lime-bg);
+            color: var(--mp-accent-lime-ink);
+        }
+
+        .mp-tile-icon.is-warn {
+            background: var(--mp-accent-pink-bg);
+            color: var(--mp-accent-pink-ink);
+        }
+
+        .mp-tile-icon.is-warm {
+            background: var(--mp-accent-sky-bg);
+            color: var(--mp-accent-sky-ink);
+        }
+
+        .mp-tile-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--mp-text);
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        .mp-link-inline {
+            appearance: none;
+            border: 1px solid transparent;
+            background: transparent;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--mp-primary-strong);
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .mp-link-inline:hover {
+            background: var(--mp-primary-soft-bg);
+            border-color: var(--mp-border);
+        }
+
+        /* =========================================================
+           MODAL / BOTTOM SHEET — STICKY HEADER & SOFT PASTEL POLISH
+           ========================================================= */
+        .mp-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(53, 46, 42, 0.30);
+            backdrop-filter: blur(4px);
+            align-items: flex-end;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .mp-modal-backdrop.is-open {
+            display: flex;
+        }
+
+        @media (min-width: 640px) {
+            .mp-modal-backdrop.is-open {
+                align-items: center;
+                padding: 20px;
+            }
+        }
+
+        .mp-modal-box {
+            width: 100%;
+            max-width: 720px;
+            height: 86dvh;
+            max-height: 86dvh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: var(--mp-surface);
+            border: 1px solid var(--mp-border);
+            border-radius: 24px 24px 18px 18px;
+            padding: 12px 16px 18px;
+            box-shadow: 0 18px 42px rgba(53, 46, 42, 0.16);
+        }
+
+        @media (min-width: 640px) {
+            .mp-modal-box {
+                height: 84dvh;
+                max-height: 84dvh;
+                border-radius: 24px;
+                padding: 14px 20px 20px;
+            }
+        }
+
+        .mp-modal-head,
+        .mp-sort-bar,
+        .mp-acc-summary,
+        #expenseSearchInput,
+        #accountSearchInput {
+            flex-shrink: 0;
+        }
+
+        .mp-sheet-handle {
+            width: 42px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--mp-border);
+            margin: 0 auto 12px;
+            flex-shrink: 0;
+        }
+
+        .mp-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--mp-border-subtle);
+        }
+
+        .mp-modal-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--mp-text);
+        }
+
+        .mp-modal-sub {
+            margin: 3px 0 0;
+            font-size: 12px;
+            color: var(--mp-text-muted);
+            font-weight: 600;
+        }
+
+        .mp-close-btn {
+            appearance: none;
+            border: 1px solid var(--mp-border);
+            background: var(--mp-surface-soft);
+            color: var(--mp-text);
+            border-radius: 12px;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .mp-close-btn:hover {
+            border-color: var(--mp-primary);
+            background: var(--mp-primary-soft-bg);
+            color: var(--mp-primary-ink);
+        }
+
+        .mp-sort-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .mp-sort-chip {
+            appearance: none;
+            height: 32px;
+            border: 1px solid var(--mp-border);
+            background: var(--mp-surface-soft);
+            color: var(--mp-text-soft);
+            border-radius: 999px;
+            padding: 0 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .mp-sort-chip:hover {
+            border-color: var(--mp-primary);
+        }
+
+        .mp-sort-chip.is-active {
+            background: var(--mp-primary-soft-bg);
+            border-color: var(--mp-primary);
+            color: var(--mp-primary-ink);
+        }
+
+        .mp-modal-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 2px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .mp-modal-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .mp-acc-summary {
+            background: var(--mp-primary-soft-bg);
+            border: 1px solid var(--mp-border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .mp-acc-summary-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--mp-text-soft);
+        }
+
+        .mp-acc-summary-val {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--mp-text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mp-account-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--mp-border-subtle);
+            background: var(--mp-surface-soft);
+            font-size: 12px;
+        }
+
+        .mp-account-row:nth-child(even) {
+            background: var(--mp-surface);
+            border-color: var(--mp-border);
+        }
+
+        .mp-account-name {
+            font-weight: 700;
+            color: var(--mp-text);
+            min-width: 0;
+        }
+
+        .mp-account-bal {
+            font-weight: 800;
+            color: var(--mp-primary-strong);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* =========================================================
+           DETAIL PENGELUARAN — GRUP TANGGAL GANJIL/GENAP & ZEBRA ROW
+           ========================================================= */
+        .mp-exp-groups {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .mp-date-group {
+            border-radius: 18px;
+            padding: 10px;
+            border: 1px solid var(--mp-border);
+        }
+
+        .mp-date-group.is-day-odd {
+            background: var(--mp-accent-sky-bg);
+        }
+
+        .mp-date-group.is-day-even {
+            background: var(--mp-accent-lime-bg);
+        }
+
+        .mp-date-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 3px 6px 9px;
+        }
+
+        .mp-date-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: var(--mp-surface);
+            border: 1px solid var(--mp-border);
+            color: var(--mp-text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mp-date-group.is-day-odd .mp-date-pill {
+            color: var(--mp-accent-sky-ink);
+        }
+
+        .mp-date-group.is-day-even .mp-date-pill {
+            color: var(--mp-accent-lime-ink);
+        }
+
+        .mp-date-total {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--mp-text-soft);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mp-exp-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .mp-exp-row {
+            border-radius: 14px;
+            padding: 11px 14px;
+            border: 1px solid var(--mp-border-subtle);
+            background: var(--mp-surface);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .mp-exp-row.is-row-even {
+            background: var(--mp-surface-soft);
+            border-color: var(--mp-border);
+        }
+
+        .mp-exp-top {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        .mp-exp-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--mp-text);
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .mp-exp-amount {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--mp-primary-strong);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mp-exp-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .mp-exp-meta {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--mp-text-muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 10px;
+            align-items: center;
+            min-width: 0;
+            flex: 1 1 240px;
+        }
+
+        .mp-exp-voucher {
+            background: var(--mp-surface-soft);
+            border: 1px solid var(--mp-border);
+            border-radius: 7px;
+            padding: 1px 7px;
+            font-weight: 700;
+            color: var(--mp-text-soft);
+            white-space: nowrap;
+        }
+
+        .mp-exp-credits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: flex-end;
+            margin-left: auto;
+        }
+
+        .mp-credit-chip {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--mp-primary-soft-bg);
+            color: var(--mp-primary-ink);
+            border: 1px solid var(--mp-border-subtle);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 560px) {
+            .mp-exp-bottom {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .mp-exp-credits {
+                margin-left: 0;
+                justify-content: flex-start;
+            }
+
+            .mp-credit-chip {
+                white-space: normal;
+            }
+        }
+    </style>
 @endsection
 
 @section('content')
@@ -10,10 +575,10 @@
         $curMonth = isset($selectedMonth) ? (int) $selectedMonth : (int) date('n');
         $curYear = isset($selectedYear) ? (int) $selectedYear : (int) date('Y');
 
-        $kasVal = (int) (isset($totalCashBalance) ? $totalCashBalance : 0);
-        $poolVal = (int) (isset($totalPoolBalance) ? $totalPoolBalance : 0);
-        $asetVal = (int) (isset($totalAssetBalance) ? $totalAssetBalance : ($kasVal + $poolVal));
-        $pengeluaranVal = (int) (isset($totalExpense) ? $totalExpense : 0);
+        $kasVal = (int) ($totalCashBalance ?? 0);
+        $poolVal = (int) ($totalPoolBalance ?? 0);
+        $asetVal = (int) ($totalAssetBalance ?? ($kasVal + $poolVal));
+        $pengeluaranVal = (int) ($totalExpense ?? 0);
 
         $safeCashAccounts = (isset($cashAccounts) && is_array($cashAccounts)) ? $cashAccounts : [];
         $safePoolAccounts = (isset($poolAccounts) && is_array($poolAccounts)) ? $poolAccounts : [];
@@ -21,12 +586,8 @@
 
         $safeChartBreakdown = (isset($chartExpenseBreakdown) && is_array($chartExpenseBreakdown)) ? $chartExpenseBreakdown : [];
         if (count($safeChartBreakdown) > 0) {
-            $donutSeries = array_map(function ($row) {
-                return max(0, (int) (isset($row['amount']) ? $row['amount'] : 0));
-            }, $safeChartBreakdown);
-            $donutLabels = array_map(function ($row) {
-                return (string) (isset($row['label']) ? $row['label'] : 'Pengeluaran');
-            }, $safeChartBreakdown);
+            $donutSeries = array_map(fn ($row) => max(0, (int) ($row['amount'] ?? 0)), $safeChartBreakdown);
+            $donutLabels = array_map(fn ($row) => (string) ($row['label'] ?? 'Pengeluaran'), $safeChartBreakdown);
         } else {
             $donutSeries = [max(0, $kasVal), max(0, $poolVal), max(0, $pengeluaranVal)];
             $donutLabels = ['Kas', 'Pool', 'Pengeluaran'];
@@ -38,7 +599,7 @@
         $accountName = $authUser
             ? (trim((string) ($authUser->name ?? '')) ?: (trim((string) ($authUser->username ?? '')) ?: 'User'))
             : 'User';
-        $appSubtitle = isset($title) && trim((string) $title) !== ''
+        $appSubtitle = (isset($title) && trim((string) $title) !== '')
             ? trim((string) $title)
             : config('app.name', 'MoneyPool');
     @endphp
@@ -135,7 +696,7 @@
         <section class="mp-card">
             <div class="mp-card-head">
                 <h2 class="mp-card-title">Diagram Doughnut</h2>
-                <form method="GET" action="{{ route('dashboard') }}" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <form method="GET" action="{{ route('dashboard') }}" class="mp-filter-form">
                     <select name="month" class="mp-control" onchange="this.form.submit()">
                         @for ($m = 1; $m <= 12; $m++)
                             <option value="{{ $m }}" {{ $curMonth === $m ? 'selected' : '' }}>
@@ -150,7 +711,7 @@
                             </option>
                         @endfor
                     </select>
-                    <button type="button" class="mp-btn-outline-amber" id="btnDetailPengeluaranInline">
+                    <button type="button" class="mp-btn-action" id="btnDetailPengeluaranInline">
                         <i class="fa fa-eye"></i>
                         <span>Detail DESC</span>
                     </button>
@@ -163,33 +724,29 @@
             </div>
 
             <div class="mp-section-sub">
-                <span>Latest Expense Activity</span>
-                <button type="button" id="btnSeeAllExpense" style="border:0; background:none; padding:0; font-size:12px; color:var(--mp-primary-strong); font-weight:700; cursor:pointer;">
-                    Lihat Semua ({{ count($safeExpenseRows) }})
+                <span>Recent Expense Activity</span>
+                <button type="button" id="btnSeeAllExpense" class="mp-link-inline">
+                    View All ({{ count($safeExpenseRows) }})
                 </button>
             </div>
 
             <div id="latestExpenseActivity">
                 @forelse (array_slice($safeExpenseRows, 0, 5) as $exp)
                     @php
-                        $expAmt = (int) (isset($exp['amount']) ? $exp['amount'] : 0);
-                        $expDesc = !empty($exp['detail_note']) ? $exp['detail_note'] : (!empty($exp['master_note']) ? $exp['master_note'] : (isset($exp['label']) ? $exp['label'] : 'Pengeluaran'));
+                        $expAmt = (int) ($exp['amount'] ?? 0);
+                        $expDesc = !empty($exp['detail_note']) ? $exp['detail_note'] : (!empty($exp['master_note']) ? $exp['master_note'] : ($exp['label'] ?? 'Pengeluaran'));
                         $expDateOnly = !empty($exp['date']) ? substr((string) $exp['date'], 0, 10) : '';
-                        $expCreator = trim((string) ($exp['creator_name'] ?? ($exp['created_by_name'] ?? '')));
-                        $expUpdater = trim((string) ($exp['updater_name'] ?? ($exp['updated_by_name'] ?? '')));
-                        $expActorText = ($expUpdater !== '' && strcasecmp($expUpdater, $expCreator) !== 0)
-                            ? ($expCreator . ' · Update: ' . $expUpdater)
-                            : $expCreator;
+                        $expCreator = trim((string) ($exp['creator_name'] ?? ''));
                     @endphp
                     <div class="mp-activity-item">
                         <div class="mp-activity-left">
                             <span class="mp-activity-icon"><i class="fa fa-arrow-up"></i></span>
                             <div style="min-width:0;">
-                                <p class="mp-activity-code">{{ isset($exp['label']) ? $exp['label'] : 'Pengeluaran' }}</p>
+                                <p class="mp-activity-code">{{ $exp['label'] ?? 'Pengeluaran' }}</p>
                                 <p class="mp-activity-desc">
                                     {{ $expDesc }}
-                                    @if ($expDateOnly !== '') • {{ $expDateOnly }} @endif
-                                    @if ($expActorText !== '') • {{ $expActorText }} @endif
+                                    @if ($expDateOnly !== '') · {{ $expDateOnly }} @endif
+                                    @if ($expCreator !== '' && $expCreator !== '-') · {{ $expCreator }} @endif
                                 </p>
                             </div>
                         </div>
@@ -211,13 +768,14 @@
         </section>
     </main>
 
+    {{-- MODAL DETAIL PENGELUARAN (STICKY HEADER + GRUP TANGGAL GANJIL/GENAP + ZEBRA ROW) --}}
     <div id="expenseDetailModal" class="mp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
         <div class="mp-modal-box">
             <div class="mp-sheet-handle"></div>
             <div class="mp-modal-head">
                 <div>
                     <h3 class="mp-modal-title" id="expenseModalTitle">Detail Pengeluaran</h3>
-                    <small style="color:var(--mp-text-muted);">Total: Rp{{ number_format($pengeluaranVal, 0, ',', '.') }}</small>
+                    <p class="mp-modal-sub">Total: Rp{{ number_format($pengeluaranVal, 0, ',', '.') }}</p>
                 </div>
                 <button type="button" class="mp-close-btn" id="btnCloseExpenseModal" aria-label="Tutup">
                     <i class="fa fa-times"></i>
@@ -225,17 +783,56 @@
             </div>
 
             <div class="mp-sort-bar">
-                <span style="font-size:12px; font-weight:700; color:var(--mp-text-muted);">Urutan:</span>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:700;color:var(--mp-text-muted);">Urutan:</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="mp-sort-chip is-active" data-sort="date_desc">Tanggal DESC</button>
+                    <button type="button" class="mp-sort-chip" data-sort="date_asc">Tanggal ASC</button>
                     <button type="button" class="mp-sort-chip" data-sort="amount_desc">Nominal DESC</button>
                 </div>
             </div>
 
-            <input type="text" id="expenseSearchInput" class="mp-input" style="margin-bottom:10px;"
-                placeholder="Cari catatan, voucher, akun pengeluaran, akun lawan, pembuat, atau tanggal..." autocomplete="off">
+            <input type="text"
+                id="expenseSearchInput"
+                class="mp-input"
+                style="margin-bottom:12px;"
+                placeholder="Cari catatan, voucher, akun, lawan, pembuat, atau tanggal..."
+                autocomplete="off">
 
-            <div id="expenseDetailList" class="mp-modal-list"></div>
+            <div class="mp-modal-body">
+                <div id="expenseDetailList" class="mp-exp-groups"></div>
+            </div>
+        </div>
+    </div>
+
+    {{-- MODAL SALDO AKUN (KAS / POOL / TOTAL ASET) --}}
+    <div id="accountDetailModal" class="mp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+        <div class="mp-modal-box">
+            <div class="mp-sheet-handle"></div>
+            <div class="mp-modal-head">
+                <div>
+                    <h3 class="mp-modal-title" id="accountModalTitle">Saldo Akun</h3>
+                    <p class="mp-modal-sub" id="accountModalSubtitle">Rincian saldo</p>
+                </div>
+                <button type="button" class="mp-close-btn" id="btnCloseAccountModal" aria-label="Tutup">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+
+            <div class="mp-acc-summary">
+                <span class="mp-acc-summary-label" id="accountSummaryLabel">Total</span>
+                <span class="mp-acc-summary-val" id="accountSummaryValue">Rp0</span>
+            </div>
+
+            <input type="text"
+                id="accountSearchInput"
+                class="mp-input"
+                style="margin-bottom:10px;"
+                placeholder="Cari nama atau kode akun..."
+                autocomplete="off">
+
+            <div class="mp-modal-body">
+                <div id="accountDetailList" class="mp-modal-list"></div>
+            </div>
         </div>
     </div>
 @endsection
@@ -243,513 +840,280 @@
 @section('script')
 <script>
 (function ($) {
+    'use strict';
+
     const shared = window.mpShared || {};
-    const escapeHtml = shared.escapeHtml || function (val) {
-        if (val === null || val === undefined) return '';
-        return String(val)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+    const escapeHtml = shared.escapeHtml || function (v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     };
-    const formatRp = shared.formatRp || function (num) {
-        const n = Number(num) || 0;
-        return 'Rp' + n.toLocaleString('id-ID');
+    const formatRp = shared.formatRp || function (n) {
+        return 'Rp' + (Number(n) || 0).toLocaleString('id-ID');
     };
 
-    const DONUT_SERIES = {!! json_encode($donutSeries) !!};
-    const DONUT_LABELS = {!! json_encode($donutLabels) !!};
-    const EXPENSE_ROWS = {!! json_encode($safeExpenseRows) !!};
-    const CASH_ACCOUNTS = {!! json_encode($safeCashAccounts) !!};
-    const POOL_ACCOUNTS = {!! json_encode($safePoolAccounts) !!};
-    const ASSET_ACCOUNTS = {!! json_encode($safeAssetAccounts) !!};
+    const DONUT_SERIES = @json($donutSeries);
+    const DONUT_LABELS = @json($donutLabels);
+    const EXPENSE_ROWS = @json($safeExpenseRows);
+    const CASH_ACCOUNTS = @json($safeCashAccounts);
+    const POOL_ACCOUNTS = @json($safePoolAccounts);
+    const ASSET_ACCOUNTS = @json($safeAssetAccounts);
 
     const KAS_TOTAL = {{ $kasVal }};
     const POOL_TOTAL = {{ $poolVal }};
     const ASET_TOTAL = {{ $asetVal }};
 
-    const DONUT_PALETTES = {
-        'gojo-young': ['#E89A86', '#F7DFC4', '#E4EBF0', '#F2E3E0', '#EAEDE3', '#C9745E', '#B89B8B'],
-        'gojo':       ['#A88BF6', '#D6CCF2', '#E6E1FB', '#EFE4FC', '#9272E8', '#C4B5FD', '#7C62D6'],
-        'eren':       ['#857A72', '#E2BE96', '#C4D3D9', '#D8C3B4', '#CBCBB8', '#6E645C', '#A99985'],
-        'cyber-red':  ['#E35D6B', '#F6BC63', '#C6D1DA', '#F7C6C9', '#E3D6C3', '#C94655', '#F0717D'],
-        'zenitsu':    ['#F2B33D', '#F9C978', '#D2E0DE', '#F7D6AF', '#EFE1B8', '#D99620', '#E5B85C'],
-        'zoro':       ['#669170', '#97B398', '#D8B482', '#B4CBB8', '#C97C74', '#4E7859', '#88A98E']
-    };
+    const CHART_VARS = [
+        '--mp-chart-1', '--mp-chart-2', '--mp-chart-3',
+        '--mp-chart-4', '--mp-chart-5', '--mp-chart-6', '--mp-chart-7'
+    ];
+    const FALLBACK_THEME_VARS = [
+        '--mp-primary', '--mp-peach', '--mp-sky',
+        '--mp-pink', '--mp-lime', '--mp-primary-start', '--mp-primary-strong'
+    ];
 
     let activeSort = 'date_desc';
+    let activeAccountKind = 'pool';
     let donutChart = null;
-    let cleanedSeries = [];
-    let cleanedLabels = [];
-    let totalSum = 0;
 
-    function getActiveThemeName() {
-        const t = (document.body && document.body.getAttribute('data-mp-theme')) ||
-                  document.documentElement.getAttribute('data-mp-theme') ||
-                  'gojo-young';
-        return DONUT_PALETTES[t] ? t : 'gojo-young';
-    }
-
-    function getThemeCssVar(name, fallback) {
-        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    function getThemeVar(name, fallback = '') {
+        const el = document.querySelector('[data-mp-theme]') || document.documentElement;
+        const val = getComputedStyle(el).getPropertyValue(name).trim();
         return val || fallback;
     }
 
-    function getDonutColors(theme) {
-        return DONUT_PALETTES[theme] || DONUT_PALETTES['gojo-young'];
+    function getDonutColors(count = DONUT_SERIES.length) {
+        const cssChartColors = CHART_VARS.map((v) => getThemeVar(v, '')).filter(Boolean);
+        const pool = cssChartColors.length
+            ? cssChartColors
+            : FALLBACK_THEME_VARS.map((v) => getThemeVar(v, '')).filter(Boolean);
+        const safePool = pool.length ? pool : [getThemeVar('--mp-primary', '#9E88EC')];
+        const totalSlices = Math.max(1, Number(count) || safePool.length);
+
+        return Array.from({ length: totalSlices }, (_, i) => safePool[i % safePool.length]);
     }
 
-    function formatDateOnly(rawDate) {
-        if (!rawDate) return '-';
-        const str = String(rawDate).trim();
-        const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
-        if (match) return match[1];
-        return str.replace(/\s+\d{2}:\d{2}(:\d{2})?.*$/, '').trim() || '-';
+    function renderLegend(colors) {
+        const total = DONUT_SERIES.reduce((a, b) => a + (Number(b) || 0), 0);
+        const $box = $('#doughnutCustomLegend').empty();
+        DONUT_SERIES.forEach((val, idx) => {
+            const num = Number(val) || 0;
+            const pct = total > 0 ? ((num / total) * 100).toFixed(0) : 0;
+            const dotColor = colors[idx % colors.length];
+            $box.append(`
+                <div class="mp-legend-row">
+                    <div class="mp-legend-left">
+                        <span class="mp-legend-dot" style="background:${dotColor}"></span>
+                        <span class="mp-legend-name">${escapeHtml(DONUT_LABELS[idx] || 'Item')}</span>
+                    </div>
+                    <div class="mp-legend-right">
+                        <strong>${formatRp(num)}</strong>
+                        <small>${pct}%</small>
+                    </div>
+                </div>
+            `);
+        });
     }
 
-    function normalizeAccountList(raw) {
-        if (!raw) return [];
-        if (Array.isArray(raw)) {
-            return raw.map(function (item) {
-                if (typeof item === 'string') {
-                    const txt = item.trim();
-                    return txt ? { label: txt, amount: null } : null;
-                }
-                if (item && typeof item === 'object') {
-                    const lbl = String(
-                        item.label ||
-                        item.account_label ||
-                        item.coa_label ||
-                        item.account_name ||
-                        item.name ||
-                        item.coa_name ||
-                        item.account_number ||
-                        ''
-                    ).trim();
-                    if (!lbl) return null;
-                    const amtRaw = (item.amount !== undefined && item.amount !== null)
-                        ? item.amount
-                        : ((item.debit !== undefined && item.debit !== null) ? item.debit : item.credit);
-                    const amt = (amtRaw !== undefined && amtRaw !== null && amtRaw !== '') ? Number(amtRaw) : null;
-                    return { label: lbl, amount: amt };
-                }
-                return null;
-            }).filter(Boolean);
+    function mountChart() {
+        const colors = getDonutColors(DONUT_SERIES.length);
+        if (donutChart && typeof donutChart.destroy === 'function') {
+            donutChart.destroy();
         }
-        if (typeof raw === 'string' && raw.trim() !== '') {
-            return [{ label: raw.trim(), amount: null }];
-        }
-        return [];
+        donutChart = new ApexCharts(document.querySelector('#doughnutChart'), {
+            chart: { type: 'donut', height: 210 },
+            series: DONUT_SERIES,
+            labels: DONUT_LABELS,
+            colors: colors,
+            legend: { show: false },
+            dataLabels: { enabled: false },
+            stroke: { width: 2, colors: [getThemeVar('--mp-surface', '#FFFFFF')] },
+            plotOptions: { pie: { donut: { size: '68%' } } }
+        });
+        donutChart.render();
+        renderLegend(colors);
     }
 
-    function resolveExpenseAccount(row) {
-        if (!row || typeof row !== 'object') return [];
-        const candidates = [
-            row.debits,
-            row.debit_accounts,
-            row.voucher_debits,
-            row.debit_label
-        ];
-        for (let i = 0; i < candidates.length; i++) {
-            const list = normalizeAccountList(candidates[i]);
-            if (list.length > 0) return list;
-        }
-        const selfLabel = String(row.label || row.coa_label || row.account_name || 'Pengeluaran').trim();
-        return [{ label: selfLabel, amount: Number(row.amount) || null }];
+    function getDayParityClass(dateStr) {
+        const m = String(dateStr || '').match(/(\d{2})$/);
+        const day = m ? parseInt(m[1], 10) : 0;
+        return (day % 2 === 0) ? 'is-day-even' : 'is-day-odd';
     }
 
-    function resolveCounterpartAccounts(row) {
-        if (!row || typeof row !== 'object') return [];
-        const candidates = [
-            row.credits,
-            row.credit_accounts,
-            row.voucher_credits,
-            row.counterparts,
-            row.counter_accounts,
-            row.sources,
-            row.credit_sources,
-            row.funding_sources,
-            row.lawan,
-            row.source_label,
-            row.payment_source,
-            row.counter_account
-        ];
-        for (let i = 0; i < candidates.length; i++) {
-            const list = normalizeAccountList(candidates[i]);
-            if (list.length > 0) return list;
-        }
-        return [];
-    }
-
-    function resolveInputAccountName(row) {
-        if (!row || typeof row !== 'object') return '-';
-        const candidates = [
-            row.creator_name,
-            row.created_by_name,
-            row.user_name,
-            row.input_by_name,
-            row.input_by,
-            row.author_name,
-            row.creator && (row.creator.name || row.creator.username),
-            row.user && (row.user.name || row.user.username),
-            row.created_by
-        ];
-        for (let i = 0; i < candidates.length; i++) {
-            const val = candidates[i];
-            if (val !== undefined && val !== null && String(val).trim() !== '') {
-                return String(val).trim();
-            }
-        }
-        return '-';
-    }
-
-    function resolveUpdaterAccountName(row) {
-        if (!row || typeof row !== 'object') return '';
-        const candidates = [
-            row.updater_name,
-            row.updated_by_name,
-            row.editor_name,
-            row.modified_by_name,
-            row.updater && (row.updater.name || row.updater.username),
-            row.editor && (row.editor.name || row.editor.username)
-        ];
-        for (let i = 0; i < candidates.length; i++) {
-            const val = candidates[i];
-            if (val !== undefined && val !== null && String(val).trim() !== '') {
-                return String(val).trim();
-            }
-        }
-        return '';
-    }
-
-    function formatActorSummary(row) {
-        const creator = resolveInputAccountName(row);
-        const updater = resolveUpdaterAccountName(row);
-        const isDifferentUpdater = updater !== '' && updater.toLowerCase() !== creator.toLowerCase();
-
-        if (isDifferentUpdater) {
-            return 'Input: ' + escapeHtml(creator) + ' · Update: ' + escapeHtml(updater);
-        }
-        return 'Input: ' + escapeHtml(creator);
-    }
-
-    function renderExpenseDetailList() {
-        const query = String($('#expenseSearchInput').val() || '').trim().toLowerCase();
-        let items = Array.isArray(EXPENSE_ROWS) ? EXPENSE_ROWS.slice() : [];
-
-        if (query) {
-            items = items.filter(function (row) {
-                if (!row || typeof row !== 'object') return false;
-                const desc = String(row.detail_note || row.master_note || '').toLowerCase();
-                const lbl = String(row.label || '').toLowerCase();
-                const dt = formatDateOnly(row.date).toLowerCase();
-                const voucher = String(row.voucher_number || '').toLowerCase();
-                const creator = resolveInputAccountName(row).toLowerCase();
-                const updater = resolveUpdaterAccountName(row).toLowerCase();
-                const expAccText = resolveExpenseAccount(row).map(function (s) { return s.label; }).join(' ').toLowerCase();
-                const lawanText = resolveCounterpartAccounts(row).map(function (s) { return s.label; }).join(' ').toLowerCase();
-
-                return desc.includes(query) ||
-                    lbl.includes(query) ||
-                    dt.includes(query) ||
-                    voucher.includes(query) ||
-                    creator.includes(query) ||
-                    updater.includes(query) ||
-                    expAccText.includes(query) ||
-                    lawanText.includes(query);
-            });
-        }
-
-        items.sort(function (a, b) {
-            if (activeSort === 'amount_desc') {
-                const diffAmt = (Number(b.amount) || 0) - (Number(a.amount) || 0);
-                if (diffAmt !== 0) return diffAmt;
-                const db = formatDateOnly(b.date);
-                const da = formatDateOnly(a.date);
-                if (db !== da) return db.localeCompare(da);
-                return (Number(b.id) || 0) - (Number(a.id) || 0);
-            }
-
-            const da = formatDateOnly(a.date);
-            const db = formatDateOnly(b.date);
-            if (db !== da) return db.localeCompare(da);
-            const idDiff = (Number(b.id) || 0) - (Number(a.id) || 0);
-            if (idDiff !== 0) return idDiff;
-            return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+    function renderExpenseModalList() {
+        const q = String($('#expenseSearchInput').val() || '').trim().toLowerCase();
+        const rows = (Array.isArray(EXPENSE_ROWS) ? EXPENSE_ROWS.slice() : []).filter((r) => {
+            if (!r || typeof r !== 'object') return false;
+            if (!q) return true;
+            const creditsTxt = Array.isArray(r.credits) ? r.credits.map(c => c.label || '').join(' ') : '';
+            const hay = [
+                r.label, r.detail_note, r.master_note, r.voucher_number,
+                r.date, r.creator_name, r.updater_name, creditsTxt
+            ].map(x => String(x || '').toLowerCase()).join(' ');
+            return hay.includes(q);
         });
 
-        if (!items.length) {
-            $('#expenseDetailList').html(
-                '<div style="text-align:center; color:var(--mp-text-muted); padding:24px; font-size:13px;">Tidak ada data pengeluaran yang cocok.</div>'
-            );
+        rows.sort((a, b) => {
+            if (activeSort === 'amount_desc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+            if (activeSort === 'date_asc') {
+                return String(a.date || '').localeCompare(String(b.date || '')) || ((Number(a.id) || 0) - (Number(b.id) || 0));
+            }
+            return String(b.date || '').localeCompare(String(a.date || '')) || ((Number(b.id) || 0) - (Number(a.id) || 0));
+        });
+
+        const $list = $('#expenseDetailList').empty();
+        if (!rows.length) {
+            $list.append('<div class="mp-account-row"><span class="mp-account-name">Tidak ada data pengeluaran cocok.</span></div>');
             return;
         }
 
-        const html = items.map(function (row, idx) {
-            const amt = Number(row.amount) || 0;
-            const note = row.detail_note || row.master_note || row.label || '-';
-            const dt = formatDateOnly(row.date);
-            const voucher = row.voucher_number ? String(row.voucher_number).trim() : '';
-            const actorSummaryHtml = formatActorSummary(row);
+        const groups = new Map();
+        rows.forEach((r) => {
+            const key = String(r.date || '').slice(0, 10) || 'Tanpa Tanggal';
+            if (!groups.has(key)) {
+                groups.set(key, { date: key, total: 0, items: [] });
+            }
+            const g = groups.get(key);
+            g.total += Number(r.amount) || 0;
+            g.items.push(r);
+        });
 
-            const expAccounts = resolveExpenseAccount(row);
-            const lawanAccounts = resolveCounterpartAccounts(row);
+        groups.forEach((g) => {
+            const dayClass = getDayParityClass(g.date);
+            const itemsHtml = g.items.map((item, idx) => {
+                const rowZebra = (idx % 2 === 1) ? 'is-row-even' : 'is-row-odd';
+                const note = String(item.detail_note || item.master_note || '').trim();
+                const heading = note || (item.label || 'Pengeluaran');
+                const subLabel = note ? (item.label || 'Pengeluaran') : '';
+                const voucher = String(item.voucher_number || '').trim();
+                const creator = String(item.creator_name || '').trim();
+                const updater = String(item.updater_name || '').trim();
+                const actor = (updater && updater.toLowerCase() !== creator.toLowerCase())
+                    ? `Input: ${creator} · Update: ${updater}`
+                    : (creator && creator !== '-' ? `Input: ${creator}` : '');
 
-            const expChips = expAccounts.map(function (acc) {
-                const amtPart = (acc.amount !== null && !Number.isNaN(acc.amount) && acc.amount > 0)
-                    ? (' <strong>' + escapeHtml(formatRp(acc.amount)) + '</strong>')
+                const creditsHtml = Array.isArray(item.credits) && item.credits.length
+                    ? `<div class="mp-exp-credits">${item.credits.map(c =>
+                        `<span class="mp-credit-chip">${escapeHtml(c.label || 'Lawan')} · ${formatRp(c.amount)}</span>`
+                    ).join('')}</div>`
                     : '';
-                return '<span class="mp-mini-badge-debit"><i class="fa fa-arrow-up"></i> ' + escapeHtml(acc.label) + amtPart + '</span>';
+
+                return `
+                    <article class="mp-exp-row ${rowZebra}">
+                        <div class="mp-exp-top">
+                            <h4 class="mp-exp-title">#${idx + 1} · ${escapeHtml(heading)}</h4>
+                            <span class="mp-exp-amount">${formatRp(item.amount)}</span>
+                        </div>
+                        <div class="mp-exp-bottom">
+                            <div class="mp-exp-meta">
+                                ${voucher ? `<span class="mp-exp-voucher">${escapeHtml(voucher)}</span>` : ''}
+                                ${subLabel ? `<span>${escapeHtml(subLabel)}</span>` : ''}
+                                ${actor ? `<span>${escapeHtml(actor)}</span>` : ''}
+                            </div>
+                            ${creditsHtml}
+                        </div>
+                    </article>
+                `;
             }).join('');
 
-            const lawanChips = lawanAccounts.length > 0
-                ? lawanAccounts.map(function (acc) {
-                    const amtPart = (acc.amount !== null && !Number.isNaN(acc.amount) && acc.amount > 0)
-                        ? (' <strong>' + escapeHtml(formatRp(acc.amount)) + '</strong>')
-                        : '';
-                    return '<span class="mp-mini-badge-lawan"><i class="fa fa-exchange"></i> ' + escapeHtml(acc.label) + amtPart + '</span>';
-                }).join('')
-                : '<span class="mp-mini-badge-lawan"><i class="fa fa-exchange"></i> -</span>';
-
-            return `
-                <div class="mp-mini-mut-card">
-                    <div class="mp-mini-mut-top">
-                        <div style="min-width:0; flex:1;">
-                            <p class="mp-mini-mut-title">#${idx + 1} · ${escapeHtml(note)}</p>
-                            ${voucher ? '<p class="mp-mini-mut-voucher">' + escapeHtml(voucher) + '</p>' : ''}
-                        </div>
-                        <div class="mp-mini-mut-amt">${formatRp(amt)}</div>
+            $list.append(`
+                <section class="mp-date-group ${dayClass}">
+                    <div class="mp-date-head">
+                        <span class="mp-date-pill"><i class="fa fa-calendar"></i> ${escapeHtml(g.date)}</span>
+                        <span class="mp-date-total">${formatRp(g.total)}</span>
                     </div>
-                    <div class="mp-mini-mut-body">
-                        <div class="mp-mini-mut-line">
-                            <span style="color:var(--mp-text-muted); font-weight:700; min-width:54px;">Akun:</span>
-                            ${expChips}
-                        </div>
-                        <div class="mp-mini-mut-line">
-                            <span style="color:var(--mp-text-muted); font-weight:700; min-width:54px;">Lawan:</span>
-                            ${lawanChips}
-                        </div>
-                        <div class="mp-mini-mut-foot">
-                            <span class="mp-mini-mut-user"><i class="fa fa-user-o"></i> ${actorSummaryHtml}</span>
-                            <span><i class="fa fa-calendar-o"></i> ${escapeHtml(dt)}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        $('#expenseDetailList').html(html);
+                    <div class="mp-exp-rows">${itemsHtml}</div>
+                </section>
+            `);
+        });
     }
 
     function openExpenseModal() {
-        activeSort = 'date_desc';
-        $('.mp-sort-chip').removeClass('is-active');
-        $('.mp-sort-chip[data-sort="date_desc"]').addClass('is-active');
-        $('#expenseSearchInput').val('');
-        renderExpenseDetailList();
+        renderExpenseModalList();
         $('#expenseDetailModal').addClass('is-open');
-        setTimeout(function () { $('#expenseSearchInput').focus(); }, 120);
     }
-
-    function renderCustomDonutLegend(labels, series, sum, colors) {
-        const $leg = $('#doughnutCustomLegend');
-        if (!$leg.length) return;
-
-        if (sum <= 0) {
-            $leg.html(
-                '<div class="mp-legend-row">'
-                + '<div class="mp-legend-left"><span class="mp-legend-dot" style="background:var(--mp-border);"></span><span class="mp-legend-name">Belum ada data</span></div>'
-                + '<div class="mp-legend-right"><span class="mp-legend-pct">0%</span><span class="mp-legend-amt">Rp0</span></div>'
-                + '</div>'
-            );
-            return;
-        }
-
-        const html = labels.map(function (lbl, idx) {
-            const val = Math.max(0, Number(series[idx]) || 0);
-            const pct = ((val / sum) * 100).toFixed(0);
-            const color = colors[idx % colors.length];
-
-            return '<div class="mp-legend-row">'
-                + '<div class="mp-legend-left">'
-                + '  <span class="mp-legend-dot" style="background:' + color + ';"></span>'
-                + '  <span class="mp-legend-name" title="' + escapeHtml(lbl) + '">' + escapeHtml(lbl) + '</span>'
-                + '</div>'
-                + '<div class="mp-legend-right">'
-                + '  <span class="mp-legend-pct">' + pct + '%</span>'
-                + '  <span class="mp-legend-amt">' + formatRp(val) + '</span>'
-                + '</div>'
-                + '</div>';
-        }).join('');
-
-        $leg.html(html);
-    }
-
-    function syncDonutTheme(themeName) {
-        const activeTheme = themeName || getActiveThemeName();
-        const colors = getDonutColors(activeTheme);
-        const textColor = getThemeCssVar('--mp-text', '#332D29');
-        const mutedColor = getThemeCssVar('--mp-text-muted', '#6B635C');
-        const surfaceColor = getThemeCssVar('--mp-surface', '#FFFFFF');
-
-        renderCustomDonutLegend(cleanedLabels, cleanedSeries, totalSum, colors);
-
-        if (donutChart) {
-            donutChart.updateOptions({
-                colors: colors,
-                stroke: {
-                    width: 3,
-                    colors: [surfaceColor]
-                },
-                plotOptions: {
-                    pie: {
-                        donut: {
-                            labels: {
-                                name: { color: mutedColor },
-                                value: { color: textColor },
-                                total: { color: mutedColor }
-                            }
-                        }
-                    }
-                }
-            }, false, false);
-        }
-    }
-
-    const donutEl = document.querySelector('#doughnutChart');
-    if (donutEl && typeof ApexCharts !== 'undefined') {
-        cleanedSeries = (Array.isArray(DONUT_SERIES) ? DONUT_SERIES : []).map(function (v) {
-            return Math.max(0, Number(v) || 0);
-        });
-        cleanedLabels = (Array.isArray(DONUT_LABELS) && DONUT_LABELS.length === cleanedSeries.length)
-            ? DONUT_LABELS
-            : cleanedSeries.map(function (_, i) { return 'Kategori ' + (i + 1); });
-
-        totalSum = cleanedSeries.reduce(function (a, b) { return a + b; }, 0);
-
-        const initTheme = getActiveThemeName();
-        const initColors = getDonutColors(initTheme);
-        const initText = getThemeCssVar('--mp-text', '#332D29');
-        const initMuted = getThemeCssVar('--mp-text-muted', '#6B635C');
-        const initSurface = getThemeCssVar('--mp-surface', '#FFFFFF');
-
-        renderCustomDonutLegend(cleanedLabels, cleanedSeries, totalSum, initColors);
-
-        donutChart = new ApexCharts(donutEl, {
-            series: totalSum > 0 ? cleanedSeries : [1],
-            labels: totalSum > 0 ? cleanedLabels : ['Belum ada data'],
-            chart: {
-                type: 'donut',
-                height: 220
-            },
-            colors: initColors,
-            stroke: {
-                width: 3,
-                colors: [initSurface]
-            },
-            plotOptions: {
-                pie: {
-                    donut: {
-                        size: '68%',
-                        labels: {
-                            show: true,
-                            name: {
-                                show: true,
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: initMuted,
-                                offsetY: 18
-                            },
-                            value: {
-                                show: true,
-                                fontSize: '16px',
-                                fontWeight: 800,
-                                color: initText,
-                                offsetY: -12,
-                                formatter: function (val) {
-                                    return totalSum > 0 ? formatRp(val) : 'Rp0';
-                                }
-                            },
-                            total: {
-                                show: true,
-                                label: 'Total',
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: initMuted,
-                                formatter: function () {
-                                    return totalSum > 0 ? formatRp(totalSum) : 'Rp0';
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            dataLabels: {
-                enabled: false
-            },
-            legend: {
-                show: false
-            },
-            tooltip: {
-                y: {
-                    formatter: function (val) {
-                        return totalSum > 0 ? formatRp(val) : 'Rp0';
-                    }
-                }
-            }
-        });
-        donutChart.render();
-    }
-
-    document.addEventListener('mp:theme-changed', function (e) {
-        const nextTheme = (e && e.detail && e.detail.theme) ? e.detail.theme : getActiveThemeName();
-        syncDonutTheme(nextTheme);
-    });
 
     function closeExpenseModal() {
         $('#expenseDetailModal').removeClass('is-open');
     }
 
-    $('#btnOpenExpenseModal, #btnTileExpense, #btnDetailPengeluaranInline, #btnSeeAllExpense').on('click', openExpenseModal);
-    $('#btnCloseExpenseModal').on('click', closeExpenseModal);
-    $('#expenseDetailModal').on('click', function (e) { if (e.target === this) closeExpenseModal(); });
+    function getAccountSource(kind) {
+        if (kind === 'cash') {
+            return { title: 'Saldo Kas', sub: 'Rincian akun kas (1.01.xx)', label: 'Total Kas', total: KAS_TOTAL, rows: CASH_ACCOUNTS };
+        }
+        if (kind === 'asset') {
+            const combined = (Array.isArray(ASSET_ACCOUNTS) && ASSET_ACCOUNTS.length)
+                ? ASSET_ACCOUNTS
+                : [...(CASH_ACCOUNTS || []), ...(POOL_ACCOUNTS || [])];
+            return { title: 'Total Aset', sub: 'Kas + Pool', label: 'Total Aset', total: ASET_TOTAL, rows: combined };
+        }
+        return { title: 'Saldo Pool', sub: 'Rincian akun pool (1.02.xx)', label: 'Total Pool', total: POOL_TOTAL, rows: POOL_ACCOUNTS };
+    }
 
-    $('.mp-sort-chip').on('click', function () {
-        activeSort = $(this).data('sort') || 'date_desc';
-        $('.mp-sort-chip').removeClass('is-active');
-        $(this).addClass('is-active');
-        renderExpenseDetailList();
-    });
+    function renderAccountModalList() {
+        const src = getAccountSource(activeAccountKind);
+        $('#accountModalTitle').text(src.title);
+        $('#accountModalSubtitle').text(src.sub);
+        $('#accountSummaryLabel').text(src.label);
+        $('#accountSummaryValue').text(formatRp(src.total));
 
-    $('#expenseSearchInput').on('input', renderExpenseDetailList);
+        const q = String($('#accountSearchInput').val() || '').trim().toLowerCase();
+        const rows = (Array.isArray(src.rows) ? src.rows : []).filter((a) => {
+            if (!a || typeof a !== 'object') return false;
+            if (!q) return true;
+            const hay = `${a.number || ''} ${a.name || ''} ${a.label || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
 
-    function showAccountBreakdownPopup(title, totalVal, accounts) {
-        const list = Array.isArray(accounts) ? accounts : [];
-        const primaryColor = getThemeCssVar('--mp-primary-strong', '#C9745E');
-        const borderColor = getThemeCssVar('--mp-border-subtle', '#EFECE5');
-
-        let rowsHtml = '';
-        if (list.length) {
-            rowsHtml = '<div style="text-align:left; margin-top:10px; max-height:240px; overflow-y:auto;">'
-                + list.map(function (acc) {
-                    return '<div style="display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid ' + borderColor + '; font-size:13px;">'
-                        + '<span>' + escapeHtml(acc.label || acc.name || '-') + '</span>'
-                        + '<strong>' + formatRp(acc.balance || 0) + '</strong>'
-                        + '</div>';
-                }).join('')
-                + '</div>';
+        const $list = $('#accountDetailList').empty();
+        if (!rows.length) {
+            $list.append('<div class="mp-account-row"><span class="mp-account-name">Tidak ada akun ditampilkan.</span><span class="mp-account-bal">Rp0</span></div>');
+            return;
         }
 
-        Swal.fire({
-            title: title,
-            html: '<div style="font-size:18px; font-weight:800; color:' + primaryColor + ';">' + formatRp(totalVal) + '</div>' + rowsHtml,
-            confirmButtonColor: primaryColor
+        rows.forEach((a) => {
+            const label = a.label || ((a.number ? `${a.number} — ` : '') + (a.name || 'Akun'));
+            const bal = Number(a.balance ?? a.amount ?? 0) || 0;
+            $list.append(`
+                <div class="mp-account-row">
+                    <span class="mp-account-name">${escapeHtml(label)}</span>
+                    <span class="mp-account-bal">${formatRp(bal)}</span>
+                </div>
+            `);
         });
     }
 
-    $('#btnMetricKas').on('click', function () { showAccountBreakdownPopup('Saldo Kas', KAS_TOTAL, CASH_ACCOUNTS); });
-    $('#btnMetricPool').on('click', function () { showAccountBreakdownPopup('Saldo Pool', POOL_TOTAL, POOL_ACCOUNTS); });
-    $('#btnMetricAset').on('click', function () { showAccountBreakdownPopup('Total Aset (Kas + Pool)', ASET_TOTAL, ASSET_ACCOUNTS); });
+    function openAccountModal(kind) {
+        activeAccountKind = kind;
+        $('#accountSearchInput').val('');
+        renderAccountModalList();
+        $('#accountDetailModal').addClass('is-open');
+    }
+
+    function closeAccountModal() {
+        $('#accountDetailModal').removeClass('is-open');
+    }
+
+    $('#btnOpenExpenseModal, #btnTileExpense, #btnDetailPengeluaranInline, #btnSeeAllExpense').on('click', openExpenseModal);
+    $('#btnCloseExpenseModal').on('click', closeExpenseModal);
+    $('#expenseDetailModal').on('click', function (e) { if (e.target === this) closeExpenseModal(); });
+    $('#expenseSearchInput').on('input', renderExpenseModalList);
+
+    $('.mp-sort-chip[data-sort]').on('click', function () {
+        activeSort = $(this).data('sort');
+        $('.mp-sort-chip[data-sort]').removeClass('is-active');
+        $(this).addClass('is-active');
+        renderExpenseModalList();
+    });
+
+    $('#btnMetricKas').on('click', () => openAccountModal('cash'));
+    $('#btnMetricPool').on('click', () => openAccountModal('pool'));
+    $('#btnMetricAset').on('click', () => openAccountModal('asset'));
+    $('#btnCloseAccountModal').on('click', closeAccountModal);
+    $('#accountDetailModal').on('click', function (e) { if (e.target === this) closeAccountModal(); });
+    $('#accountSearchInput').on('input', renderAccountModalList);
+
+    mountChart();
+    document.addEventListener('mp:theme-changed', () => requestAnimationFrame(mountChart));
 })(jQuery);
 </script>
 @endsection
