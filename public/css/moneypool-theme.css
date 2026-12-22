@@ -1,147 +1,147 @@
 :root,
 /* =========================================================
-   TEMA GOJO YOUNG — warm ivory & soft terracotta
+   TEMA GOJO YOUNG — warm ivory, soft cream & muted terracotta
    ========================================================= */
 [data-mp-theme="gojo-young"] {
-    --mp-peach: #F7DFC4;
-    --mp-sky: #E4EBF0;
-    --mp-pink: #F2E3E0;
-    --mp-lime: #EAEDE3;
+    --mp-peach: #F4DEC6;
+    --mp-sky: #E7ECF0;
+    --mp-pink: #F2E1DE;
+    --mp-lime: #E6ECE2;
 
-    --mp-bg: #F8F7F3;
+    --mp-bg: #F9F7F3;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FBFAF7;
-    --mp-border: #E0DBD2;
-    --mp-border-subtle: #EFECE5;
-    --mp-text: #332D29;
-    --mp-text-muted: #6B635C;
-    --mp-text-soft: #4E4741;
+    --mp-surface-soft: #FCF9F4;
+    --mp-border: #E3DDD3;
+    --mp-border-subtle: #F1ECE4;
+    --mp-text: #342E2A;
+    --mp-text-muted: #70665E;
+    --mp-text-soft: #504842;
 
-    --mp-primary-start: #E89A86;
-    --mp-primary: #DF8872;
-    --mp-primary-strong: #C9745E;
-    --mp-primary-ink: #3A211A;
-    --mp-primary-soft-bg: #FAE8E2;
+    --mp-primary-start: #E6A593;
+    --mp-primary: #D98E7A;
+    --mp-primary-strong: #BE725E;
+    --mp-primary-ink: #3E231C;
+    --mp-primary-soft-bg: #FBECE6;
 
-    --mp-accent-sky-bg: #F1EDF2;
-    --mp-accent-sky-ink: #4A3D4E;
+    --mp-accent-sky-bg: #EDF1F5;
+    --mp-accent-sky-ink: #435260;
 
-    --mp-accent-pink-bg: #FAEDE0;
-    --mp-accent-pink-ink: #70472B;
+    --mp-accent-pink-bg: #F9ECE7;
+    --mp-accent-pink-ink: #6D463A;
 
-    --mp-accent-lime-bg: #EEF0E8;
-    --mp-accent-lime-ink: #3E493B;
+    --mp-accent-lime-bg: #EEF2EA;
+    --mp-accent-lime-ink: #3E4C3D;
 
-    --mp-hero-start: #FEFDFB;
-    --mp-hero-mid: #FAF3EA;
-    --mp-hero-end: #F2DFCC;
-    --mp-shadow-card: 0 10px 26px rgba(51, 45, 41, 0.10);
-    --mp-shadow-btn: 0 6px 16px rgba(223, 136, 114, 0.22);
-    --mp-focus-ring: rgba(223, 136, 114, 0.18);
+    --mp-hero-start: #FFFDFB;
+    --mp-hero-mid: #FAF2E7;
+    --mp-hero-end: #F2DFC9;
+    --mp-shadow-card: 0 10px 24px rgba(52, 46, 42, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(217, 142, 122, 0.20);
+    --mp-focus-ring: rgba(217, 142, 122, 0.20);
 
-    --mp-danger-bg: #FEE2E2;
-    --mp-danger-border: #FECACA;
-    --mp-danger-ink: #B91C1C;
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F5C6C6;
+    --mp-danger-ink: #A8383B;
 
-    --mp-theme-banner-img: url('/image_theme/GojoSatoruYoung.png');
+    --mp-theme-banner-img: url('/image_theme/GojoSatoruYoung.jpg');
     --mp-art-scale: 1;
     --mp-art-x: 0px;
     --mp-art-y: 0px;
 }
 
 /* =========================================================
-   TEMA GOJO (MURASAKI) — soft lavender pastel
+   TEMA GOJO (MURASAKI) — soft periwinkle, ice blue & lavender
    ========================================================= */
 [data-mp-theme="gojo"] {
-    --mp-peach: #D6CCF2;
-    --mp-sky: #E6E1FB;
-    --mp-pink: #EFE4FC;
-    --mp-lime: #E6DFFD;
+    --mp-peach: #DCD5F5;
+    --mp-sky: #DCEAF8;
+    --mp-pink: #EFE2FA;
+    --mp-lime: #E2EEF6;
 
-    --mp-bg: #F3F4FB;
+    --mp-bg: #F5F6FB;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #F9FAFE;
-    --mp-border: #D6CFF0;
-    --mp-border-subtle: #EAE7F7;
-    --mp-text: #38345C;
-    --mp-text-muted: #716C9C;
-    --mp-text-soft: #4E497B;
+    --mp-surface-soft: #FAF9FE;
+    --mp-border: #DBD6EE;
+    --mp-border-subtle: #ECE9F7;
+    --mp-text: #2F2C4C;
+    --mp-text-muted: #68648C;
+    --mp-text-soft: #48446B;
 
-    --mp-primary-start: #BCA4FB;
-    --mp-primary: #A88BF6;
-    --mp-primary-strong: #9272E8;
-    --mp-primary-ink: #2E2852;
-    --mp-primary-soft-bg: #F0EAFC;
+    --mp-primary-start: #B7A4F5;
+    --mp-primary: #9E88EC;
+    --mp-primary-strong: #7F66D6;
+    --mp-primary-ink: #2C2352;
+    --mp-primary-soft-bg: #F1ECFD;
 
-    --mp-accent-sky-bg: #F0ECFD;
-    --mp-accent-sky-ink: #3B3466;
+    --mp-accent-sky-bg: #E8F0FA;
+    --mp-accent-sky-ink: #384F73;
 
-    --mp-accent-pink-bg: #F7F0FF;
-    --mp-accent-pink-ink: #5A2A9E;
+    --mp-accent-pink-bg: #F5E9FC;
+    --mp-accent-pink-ink: #5D3C7A;
 
-    --mp-accent-lime-bg: #ECE6FC;
-    --mp-accent-lime-ink: #38345C;
+    --mp-accent-lime-bg: #E7F2F6;
+    --mp-accent-lime-ink: #345666;
 
-    --mp-hero-start: #F4F5FC;
-    --mp-hero-mid: #E8E2FA;
-    --mp-hero-end: #D6CCF2;
-    --mp-shadow-card: 0 10px 26px rgba(56, 52, 92, 0.10);
-    --mp-shadow-btn: 0 6px 16px rgba(168, 139, 246, 0.22);
-    --mp-focus-ring: rgba(168, 139, 246, 0.20);
+    --mp-hero-start: #FCFCFF;
+    --mp-hero-mid: #EFEBFB;
+    --mp-hero-end: #DDD6F5;
+    --mp-shadow-card: 0 10px 24px rgba(47, 44, 76, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(158, 136, 236, 0.20);
+    --mp-focus-ring: rgba(158, 136, 236, 0.20);
 
-    --mp-danger-bg: #FEE2E2;
-    --mp-danger-border: #FECACA;
-    --mp-danger-ink: #B91C1C;
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F5C6C6;
+    --mp-danger-ink: #A8383B;
 
-    --mp-theme-banner-img: url('/image_theme/SatoruGojo.png');
+    --mp-theme-banner-img: url('/image_theme/SatoruGojo.jpg');
     --mp-art-scale: 0.96;
     --mp-art-x: 0px;
     --mp-art-y: 0px;
 }
 
 /* =========================================================
-   TEMA EREN — soft earthy sand & warm charcoal
+   TEMA EREN — soft sand, muted slate & warm parchment
    ========================================================= */
 [data-mp-theme="eren"] {
-    --mp-peach: #E2BE96;
-    --mp-sky: #C4D3D9;
-    --mp-pink: #D8C3B4;
-    --mp-lime: #CBCBB8;
+    --mp-peach: #E6CEB4;
+    --mp-sky: #D8E4E7;
+    --mp-pink: #E6D5C9;
+    --mp-lime: #E0E5D6;
 
-    --mp-bg: #F6F4EF;
+    --mp-bg: #F7F5F1;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FAF9F6;
-    --mp-border: #DDD7CC;
-    --mp-border-subtle: #ECE8E0;
-    --mp-text: #302B27;
-    --mp-text-muted: #68615A;
-    --mp-text-soft: #48423C;
+    --mp-surface-soft: #FBF9F6;
+    --mp-border: #DFD8CD;
+    --mp-border-subtle: #EEEAE2;
+    --mp-text: #322D29;
+    --mp-text-muted: #6C645C;
+    --mp-text-soft: #4D4640;
 
-    --mp-primary-start: #857A72;
-    --mp-primary: #6E645C;
-    --mp-primary-strong: #574E47;
-    --mp-primary-ink: #2A2521;
-    --mp-primary-soft-bg: #EFECE7;
+    --mp-primary-start: #A39488;
+    --mp-primary: #8B7C71;
+    --mp-primary-strong: #6E6056;
+    --mp-primary-ink: #2E2722;
+    --mp-primary-soft-bg: #F0EAE4;
 
-    --mp-accent-sky-bg: #E4EDF1;
-    --mp-accent-sky-ink: #2B424C;
+    --mp-accent-sky-bg: #E6EFF1;
+    --mp-accent-sky-ink: #384F57;
 
-    --mp-accent-pink-bg: #F2E7DE;
-    --mp-accent-pink-ink: #684430;
+    --mp-accent-pink-bg: #F3E7DF;
+    --mp-accent-pink-ink: #66493A;
 
-    --mp-accent-lime-bg: #ECECE2;
-    --mp-accent-lime-ink: #414A36;
+    --mp-accent-lime-bg: #EBF0E3;
+    --mp-accent-lime-ink: #44503B;
 
-    --mp-hero-start: #FCFBF8;
-    --mp-hero-mid: #F1EEE7;
-    --mp-hero-end: #DDD6CA;
-    --mp-shadow-card: 0 10px 26px rgba(48, 43, 39, 0.10);
-    --mp-shadow-btn: 0 6px 16px rgba(110, 100, 92, 0.22);
-    --mp-focus-ring: rgba(110, 100, 92, 0.18);
+    --mp-hero-start: #FEFCFA;
+    --mp-hero-mid: #F3EDE5;
+    --mp-hero-end: #E4D9CB;
+    --mp-shadow-card: 0 10px 24px rgba(50, 45, 41, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(139, 124, 113, 0.20);
+    --mp-focus-ring: rgba(139, 124, 113, 0.20);
 
-    --mp-danger-bg: #FEE2E2;
-    --mp-danger-border: #FECACA;
-    --mp-danger-ink: #B91C1C;
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F5C6C6;
+    --mp-danger-ink: #A8383B;
 
     --mp-theme-banner-img: url('/image_theme/ErenYeager.png');
     --mp-art-scale: 1;
@@ -150,48 +150,48 @@
 }
 
 /* =========================================================
-   TEMA CYBER-RED — soft coral & warm tactical neutrals
+   TEMA CYBER-RED — soft rose-coral, warm stone & muted amber
    ========================================================= */
 [data-mp-theme="cyber-red"] {
-    --mp-peach: #F6BC63;
-    --mp-sky: #C6D1DA;
-    --mp-pink: #F7C6C9;
-    --mp-lime: #E3D6C3;
+    --mp-peach: #F6D5A8;
+    --mp-sky: #DFE6EC;
+    --mp-pink: #F7D4D7;
+    --mp-lime: #EFE3CE;
 
-    --mp-bg: #F7F5F2;
+    --mp-bg: #FAF6F5;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FBFAF8;
-    --mp-border: #DDD7D0;
-    --mp-border-subtle: #ECE8E2;
-    --mp-text: #2A2B30;
-    --mp-text-muted: #65646A;
-    --mp-text-soft: #444349;
+    --mp-surface-soft: #FCF9F8;
+    --mp-border: #E5D9D7;
+    --mp-border-subtle: #F3E9E8;
+    --mp-text: #342B2D;
+    --mp-text-muted: #6E6063;
+    --mp-text-soft: #504447;
 
-    --mp-primary-start: #F0717D;
-    --mp-primary: #E35D6B;
-    --mp-primary-strong: #C94655;
-    --mp-primary-ink: #351418;
-    --mp-primary-soft-bg: #FCE6E8;
+    --mp-primary-start: #EC8C94;
+    --mp-primary: #DF747E;
+    --mp-primary-strong: #C25863;
+    --mp-primary-ink: #441B20;
+    --mp-primary-soft-bg: #FCE9EB;
 
-    --mp-accent-sky-bg: #E9EFF3;
-    --mp-accent-sky-ink: #2E3F4B;
+    --mp-accent-sky-bg: #EAEFF3;
+    --mp-accent-sky-ink: #3B4C59;
 
-    --mp-accent-pink-bg: #FCE8EA;
-    --mp-accent-pink-ink: #81222E;
+    --mp-accent-pink-bg: #FBE9EC;
+    --mp-accent-pink-ink: #72323A;
 
-    --mp-accent-lime-bg: #F8EDD8;
-    --mp-accent-lime-ink: #64451A;
+    --mp-accent-lime-bg: #F7EFE0;
+    --mp-accent-lime-ink: #624A28;
 
-    --mp-hero-start: #FCFAF8;
-    --mp-hero-mid: #F5ECE8;
-    --mp-hero-end: #EBD2CC;
-    --mp-shadow-card: 0 10px 26px rgba(42, 43, 48, 0.10);
-    --mp-shadow-btn: 0 6px 16px rgba(227, 93, 107, 0.22);
-    --mp-focus-ring: rgba(227, 93, 107, 0.18);
+    --mp-hero-start: #FFFDFC;
+    --mp-hero-mid: #F9ECEB;
+    --mp-hero-end: #F2D8D5;
+    --mp-shadow-card: 0 10px 24px rgba(52, 43, 45, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(223, 116, 126, 0.20);
+    --mp-focus-ring: rgba(223, 116, 126, 0.20);
 
-    --mp-danger-bg: #FEE2E2;
-    --mp-danger-border: #FECACA;
-    --mp-danger-ink: #B91C1C;
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F5C6C6;
+    --mp-danger-ink: #A8383B;
 
     --mp-theme-banner-img: url('/image_theme/CyberRed.png');
     --mp-art-scale: 1;
@@ -200,48 +200,48 @@
 }
 
 /* =========================================================
-   TEMA ZENITSU — soft honey gold & clean warm ivory
+   TEMA ZENITSU — soft butter gold, cream & sage mist
    ========================================================= */
 [data-mp-theme="zenitsu"] {
-    --mp-peach: #F9C978;
-    --mp-sky: #D2E0DE;
-    --mp-pink: #F7D6AF;
-    --mp-lime: #EFE1B8;
+    --mp-peach: #F6DC9B;
+    --mp-sky: #E2ECE9;
+    --mp-pink: #F5DEC0;
+    --mp-lime: #E6EED4;
 
-    --mp-bg: #F8F6F1;
+    --mp-bg: #FAF8F2;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FCFAF6;
-    --mp-border: #DDD6C8;
-    --mp-border-subtle: #EEE9DF;
-    --mp-text: #2B2824;
-    --mp-text-muted: #6B6458;
-    --mp-text-soft: #48423A;
+    --mp-surface-soft: #FCFBF6;
+    --mp-border: #E5DEC9;
+    --mp-border-subtle: #F2ECE0;
+    --mp-text: #332F27;
+    --mp-text-muted: #706858;
+    --mp-text-soft: #504A3E;
 
-    --mp-primary-start: #FBC85B;
-    --mp-primary: #F2B33D;
-    --mp-primary-strong: #D99620;
-    --mp-primary-ink: #352409;
-    --mp-primary-soft-bg: #FDF0D8;
+    --mp-primary-start: #F1CC6E;
+    --mp-primary: #E4B94F;
+    --mp-primary-strong: #C59933;
+    --mp-primary-ink: #43320D;
+    --mp-primary-soft-bg: #FDF4DC;
 
-    --mp-accent-sky-bg: #E6F0EE;
-    --mp-accent-sky-ink: #264744;
+    --mp-accent-sky-bg: #E7F1EE;
+    --mp-accent-sky-ink: #37534E;
 
-    --mp-accent-pink-bg: #FCEAD3;
-    --mp-accent-pink-ink: #74481A;
+    --mp-accent-pink-bg: #F9EDE0;
+    --mp-accent-pink-ink: #6E4D2B;
 
-    --mp-accent-lime-bg: #F6EED8;
-    --mp-accent-lime-ink: #544416;
+    --mp-accent-lime-bg: #EEF4E2;
+    --mp-accent-lime-ink: #485836;
 
-    --mp-hero-start: #FEFDF9;
-    --mp-hero-mid: #FBF0D6;
-    --mp-hero-end: #F5D594;
-    --mp-shadow-card: 0 10px 26px rgba(43, 40, 36, 0.10);
-    --mp-shadow-btn: 0 6px 16px rgba(242, 179, 61, 0.24);
-    --mp-focus-ring: rgba(242, 179, 61, 0.18);
+    --mp-hero-start: #FFFDF8;
+    --mp-hero-mid: #FBF1D6;
+    --mp-hero-end: #F3E0AD;
+    --mp-shadow-card: 0 10px 24px rgba(51, 47, 39, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(228, 185, 79, 0.20);
+    --mp-focus-ring: rgba(228, 185, 79, 0.22);
 
-    --mp-danger-bg: #FEE2E2;
-    --mp-danger-border: #FECACA;
-    --mp-danger-ink: #B91C1C;
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F5C6C6;
+    --mp-danger-ink: #A8383B;
 
     --mp-theme-banner-img: url('/image_theme/Zenitsu.png');
     --mp-art-scale: 1;
@@ -250,50 +250,50 @@
 }
 
 /* =========================================================
-   TEMA ZORO — soft sage green & warm maroon accent
+   TEMA ZORO — soft matcha sage, mint & warm sand
    ========================================================= */
 [data-mp-theme="zoro"] {
-    --mp-peach: #D8B482;
-    --mp-sky: #B4CBB8;
-    --mp-pink: #C97C74;
-    --mp-lime: #97B398;
+    --mp-peach: #DFD3B4;
+    --mp-sky: #D7E8DF;
+    --mp-pink: #E6D5CE;
+    --mp-lime: #D8E9CE;
 
-    --mp-bg: #F4F6F3;
+    --mp-bg: #F4F8F5;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #F9FAF8;
-    --mp-border: #D2DAD0;
-    --mp-border-subtle: #E7ECE6;
-    --mp-text: #263128;
-    --mp-text-muted: #5A695C;
-    --mp-text-soft: #3E4B41;
+    --mp-surface-soft: #F9FCFA;
+    --mp-border: #D2E1D7;
+    --mp-border-subtle: #E6EFE9;
+    --mp-text: #24342B;
+    --mp-text-muted: #586D61;
+    --mp-text-soft: #3D5045;
 
-    --mp-primary-start: #7FA888;
-    --mp-primary: #669170;
-    --mp-primary-strong: #4E7859;
-    --mp-primary-ink: #1A2B1F;
-    --mp-primary-soft-bg: #E3EDE5;
+    --mp-primary-start: #87B596;
+    --mp-primary: #6DA07E;
+    --mp-primary-strong: #508261;
+    --mp-primary-ink: #1D3526;
+    --mp-primary-soft-bg: #E6F2EA;
 
-    --mp-accent-sky-bg: #E7F0E9;
-    --mp-accent-sky-ink: #2A4933;
+    --mp-accent-sky-bg: #E4F0EA;
+    --mp-accent-sky-ink: #2E5243;
 
-    --mp-accent-pink-bg: #F4E0DE;
-    --mp-accent-pink-ink: #742823;
+    --mp-accent-pink-bg: #F1E5DF;
+    --mp-accent-pink-ink: #64453C;
 
-    --mp-accent-lime-bg: #EAF1E1;
-    --mp-accent-lime-ink: #384C2A;
+    --mp-accent-lime-bg: #EAF3E2;
+    --mp-accent-lime-ink: #3C5633;
 
-    --mp-hero-start: #FCFDFB;
-    --mp-hero-mid: #EAF1E9;
-    --mp-hero-end: #CCDCCA;
-    --mp-shadow-card: 0 10px 26px rgba(38, 49, 40, 0.10);
-    --mp-shadow-btn: 0 6px 16px rgba(102, 145, 112, 0.22);
-    --mp-focus-ring: rgba(102, 145, 112, 0.18);
+    --mp-hero-start: #FCFEFC;
+    --mp-hero-mid: #EAF3EC;
+    --mp-hero-end: #D3E6D8;
+    --mp-shadow-card: 0 10px 24px rgba(36, 52, 43, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(109, 160, 126, 0.20);
+    --mp-focus-ring: rgba(109, 160, 126, 0.20);
 
-    --mp-danger-bg: #FEE2E2;
-    --mp-danger-border: #FECACA;
-    --mp-danger-ink: #B91C1C;
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F5C6C6;
+    --mp-danger-ink: #A8383B;
 
-    --mp-theme-banner-img: url('/image_theme/Zoro.png');
+    --mp-theme-banner-img: url('/image_theme/Zoro.jpg');
     --mp-art-scale: 1;
     --mp-art-x: 0px;
     --mp-art-y: 0px;

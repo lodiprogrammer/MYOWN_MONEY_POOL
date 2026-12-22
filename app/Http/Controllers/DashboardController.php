@@ -249,9 +249,12 @@ class DashboardController extends Controller
                 ->orderByDesc($jeTable . '.id')
                 ->get();
 
-            // Ambil description dari account_mutation_details sebagai antrean per mutasi & COA
-            $detailNotesByMutAndCoa = [];
+            // Ambil description dari account_mutation_details dengan token unik per baris detail
+            // agar matching (account_mutation_id, coa_id, nominal debit/credit) tidak saling menimpa
+            $detailPoolByMutAndCoaExact = [];
+            $detailPoolByMutAndCoa = [];
             $detailNotesByMut = [];
+
             if ($hasDetailTable && $hasJeMasterFk && Schema::hasColumn('account_mutation_details', 'description')) {
                 $mutIds = $monthRows->pluck('account_mutation_id')->filter()->unique()->values()->all();
                 if (!empty($mutIds)) {
@@ -260,16 +263,69 @@ class DashboardController extends Controller
                     if ($hasDetailSoftDelete) {
                         $detQuery->whereNull('deleted_at');
                     }
-                    $detCols = ['account_mutation_id', 'coa_id', 'description'];
-                    $detOrderCol = Schema::hasColumn('account_mutation_details', 'id') ? 'id' : 'account_mutation_id';
 
+                    $hasDetId = Schema::hasColumn('account_mutation_details', 'id');
+                    $hasDetDebit = Schema::hasColumn('account_mutation_details', 'debit');
+                    $hasDetCredit = Schema::hasColumn('account_mutation_details', 'credit');
+                    $hasDetAmount = Schema::hasColumn('account_mutation_details', 'amount');
+
+                    $detCols = ['account_mutation_id', 'coa_id', 'description'];
+                    if ($hasDetId) {
+                        $detCols[] = 'id';
+                    }
+                    if ($hasDetDebit) {
+                        $detCols[] = 'debit';
+                    }
+                    if ($hasDetCredit) {
+                        $detCols[] = 'credit';
+                    }
+                    if ($hasDetAmount) {
+                        $detCols[] = 'amount';
+                    }
+
+                    $detOrderCol = $hasDetId ? 'id' : 'account_mutation_id';
+
+                    $seq = 0;
                     foreach ($detQuery->select($detCols)->orderBy($detOrderCol)->get() as $dRow) {
                         $desc = trim((string) ($dRow->description ?? ''));
-                        if ($desc !== '') {
-                            $mId = (int) $dRow->account_mutation_id;
-                            $cId = (int) $dRow->coa_id;
-                            $detailNotesByMutAndCoa[$mId][$cId][] = $desc;
-                            $detailNotesByMut[$mId][] = $desc;
+                        if ($desc === '') {
+                            continue;
+                        }
+
+                        $seq++;
+                        $token = $hasDetId ? ('id:' . (int) $dRow->id) : ('seq:' . $seq);
+                        $mId = (int) $dRow->account_mutation_id;
+                        $cId = (int) $dRow->coa_id;
+
+                        $detDebit = $hasDetDebit ? (int) round((float) ($dRow->debit ?? 0)) : 0;
+                        $detCredit = $hasDetCredit ? (int) round((float) ($dRow->credit ?? 0)) : 0;
+                        $detAmount = $hasDetAmount ? (int) round((float) ($dRow->amount ?? 0)) : 0;
+
+                        $entry = [
+                            'token' => $token,
+                            'description' => $desc,
+                        ];
+
+                        $detailPoolByMutAndCoa[$mId][$cId][] = $entry;
+                        $detailNotesByMut[$mId][] = $desc;
+
+                        $candidateKeys = [];
+                        if ($detDebit > 0) {
+                            $candidateKeys[] = 'd:' . $detDebit;
+                            $candidateKeys[] = 'a:' . $detDebit;
+                        }
+                        if ($detCredit > 0) {
+                            $candidateKeys[] = 'c:' . $detCredit;
+                            $candidateKeys[] = 'a:' . $detCredit;
+                        }
+                        if ($detAmount > 0) {
+                            $candidateKeys[] = 'a:' . $detAmount;
+                            $candidateKeys[] = 'd:' . $detAmount;
+                            $candidateKeys[] = 'c:' . $detAmount;
+                        }
+
+                        foreach (array_unique($candidateKeys) as $amtKey) {
+                            $detailPoolByMutAndCoaExact[$mId][$cId][$amtKey][] = $entry;
                         }
                     }
                 }
@@ -321,7 +377,9 @@ class DashboardController extends Controller
                 }
             }
 
+            $usedDetailTokens = [];
             $chartMap = [];
+
             foreach ($monthRows as $r) {
                 $jeId = (int) ($r->id ?? 0);
                 $mutId = (int) ($r->account_mutation_id ?? 0);
@@ -343,9 +401,43 @@ class DashboardController extends Controller
 
                 $detailNote = '';
                 if ($mutId > 0) {
-                    if (!empty($detailNotesByMutAndCoa[$mutId][$coaId])) {
-                        $detailNote = (string) array_shift($detailNotesByMutAndCoa[$mutId][$coaId]);
-                    } elseif (!empty($detailNotesByMut[$mutId])) {
+                    $jeKeys = [];
+                    if ($debit > 0) {
+                        $jeKeys[] = 'd:' . $debit;
+                        $jeKeys[] = 'a:' . $debit;
+                    }
+                    if ($credit > 0) {
+                        $jeKeys[] = 'c:' . $credit;
+                        $jeKeys[] = 'a:' . $credit;
+                    }
+
+                    // 1. Prioritas utama: mutasi + coa_id + nominal debit/credit (belum terpakai)
+                    foreach ($jeKeys as $k) {
+                        $candidates = $detailPoolByMutAndCoaExact[$mutId][$coaId][$k] ?? [];
+                        foreach ($candidates as $cand) {
+                            $tok = $cand['token'];
+                            if (!isset($usedDetailTokens[$tok])) {
+                                $usedDetailTokens[$tok] = true;
+                                $detailNote = $cand['description'];
+                                break 2;
+                            }
+                        }
+                    }
+
+                    // 2. Fallback: mutasi + coa_id (belum terpakai)
+                    if ($detailNote === '' && !empty($detailPoolByMutAndCoa[$mutId][$coaId])) {
+                        foreach ($detailPoolByMutAndCoa[$mutId][$coaId] as $cand) {
+                            $tok = $cand['token'];
+                            if (!isset($usedDetailTokens[$tok])) {
+                                $usedDetailTokens[$tok] = true;
+                                $detailNote = $cand['description'];
+                                break;
+                            }
+                        }
+                    }
+
+                    // 3. Fallback terakhir: catatan pertama di mutasi yang sama
+                    if ($detailNote === '' && !empty($detailNotesByMut[$mutId])) {
                         $detailNote = (string) $detailNotesByMut[$mutId][0];
                     }
                 }
