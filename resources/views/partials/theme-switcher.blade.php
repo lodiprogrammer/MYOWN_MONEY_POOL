@@ -35,17 +35,17 @@
             'cyber-red' => [
                 'label'  => 'Cyber Red',
                 'src'    => asset('image_theme/CyberRed.png'),
-                'scale'  => 1.4,
+                'scale'  => 1.2,
                 'x'      => '0px',
                 'y'      => '0px',
                 'pos'    => 'center bottom',
                 'swatch' => 'var(--mp-danger-ink)',
                 'border' => 'var(--mp-text)',
             ],
-            'zenitsu' => [
-                'label'  => 'Zenitsu',
-                'src'    => asset('image_theme/Zenitsu.png'),
-                'scale'  => 1.8,
+            'cyber-green' => [
+                'label'  => 'Cyber Green',
+                'src'    => asset('image_theme/CyberGreen.png'),
+                'scale'  => 1.2,
                 'x'      => '0px',
                 'y'      => '0px',
                 'pos'    => 'center bottom',

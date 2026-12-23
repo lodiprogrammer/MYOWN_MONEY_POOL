@@ -1,3 +1,6 @@
+#
+php artisan optimize:clear && php artisan serve --host=0.0.0.0 --port=8000
+
 # MYOWN_MONEY_POOL — Dokumentasi & Ringkasan Proyek Lengkap
 
 > **Aplikasi Keuangan Pribadi (Sistem Money Pool & Chart of Accounts)** untuk **Lodi** dan **Reggie** (grup **house1**).
@@ -285,3 +288,5 @@ GRANT ALL PRIVILEGES ON myown_money.* TO 'money_pool_user'@'127.0.0.1';
 GRANT ALL PRIVILEGES ON myown_money.* TO 'money_pool_user'@'localhost';
 
 FLUSH PRIVILEGES;
+
+

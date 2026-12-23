@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="shortcut icon" href="{{ asset('icon/logo.png') }}">
     <title>{{ isset($title) ? $title : 'Dashboard' }} — MoneyPool</title>
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -15,7 +16,7 @@
 <body data-mp-theme="{{ $mpTheme ?? 'gojo-young' }}">
     <script>
     (function () {
-        var validThemes = ['gojo-young', 'gojo','eren','cyber-red','zenitsu','zoro'];
+        var validThemes = ['gojo-young', 'gojo','eren','cyber-red','cyber-green','zoro'];
         var initialTheme = document.body.getAttribute('data-mp-theme') || 'gojo-young';
         try {
             var saved = localStorage.getItem('mp_theme');

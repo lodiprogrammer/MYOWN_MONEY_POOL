@@ -173,117 +173,60 @@
     --mp-art-y: 0px;
 }
 
+
 /* =========================================================
-   TEMA CYBER-RED — soft rose-coral, warm stone & muted amber
+   TEMA CYBER-RED — bone cream, soft visor amber & muted crimson
    ========================================================= */
 [data-mp-theme="cyber-red"] {
-    --mp-peach: #F6D5A8;
-    --mp-sky: #DFE6EC;
-    --mp-pink: #F7D4D7;
-    --mp-lime: #EFE3CE;
+    --mp-peach: #F4D2B3;
+    --mp-sky: #E3E7EC;
+    --mp-pink: #F3D1CE;
+    --mp-lime: #ECE6D8;
 
-    --mp-bg: #FAF6F5;
+    --mp-bg: #F6F4EF;
     --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FCF9F8;
-    --mp-border: #E5D9D7;
-    --mp-border-subtle: #F3E9E8;
-    --mp-text: #342B2D;
-    --mp-text-muted: #6E6063;
-    --mp-text-soft: #504447;
+    --mp-surface-soft: #FAF8F4;
+    --mp-border: #E2DCD2;
+    --mp-border-subtle: #EFECE5;
+    --mp-text: #2F2A29;
+    --mp-text-muted: #6C6462;
+    --mp-text-soft: #4D4645;
 
-    --mp-primary-start: #EC8C94;
-    --mp-primary: #DF747E;
-    --mp-primary-strong: #C25863;
-    --mp-primary-ink: #441B20;
-    --mp-primary-soft-bg: #FCE9EB;
+    --mp-primary-start: #E6897D;
+    --mp-primary: #D96E64;
+    --mp-primary-strong: #B8524A;
+    --mp-primary-ink: #421C19;
+    --mp-primary-soft-bg: #FCECE9;
 
-    --mp-accent-sky-bg: #EAEFF3;
-    --mp-accent-sky-ink: #3B4C59;
+    --mp-accent-sky-bg: #EAEEF2;
+    --mp-accent-sky-ink: #434E59;
 
-    --mp-accent-pink-bg: #FBE9EC;
-    --mp-accent-pink-ink: #72323A;
+    --mp-accent-pink-bg: #F9EAE8;
+    --mp-accent-pink-ink: #6D3430;
 
-    --mp-accent-lime-bg: #F7EFE0;
-    --mp-accent-lime-ink: #624A28;
+    --mp-accent-lime-bg: #F6ECDF;
+    --mp-accent-lime-ink: #6A4924;
 
-    --mp-chart-1: #DF747E;
-    --mp-chart-2: #F6D5A8;
-    --mp-chart-3: #C9D7E3;
-    --mp-chart-4: #F7D4D7;
-    --mp-chart-5: #DFD2B8;
-    --mp-chart-6: #C25863;
-    --mp-chart-7: #D8C9C7;
+    --mp-chart-1: #D96E64;
+    --mp-chart-2: #E8A66A;
+    --mp-chart-3: #8C96A0;
+    --mp-chart-4: #E7D9C1;
+    --mp-chart-5: #C87B74;
+    --mp-chart-6: #B8524A;
+    --mp-chart-7: #CFC8BE;
 
-    --mp-hero-start: #FFFDFC;
-    --mp-hero-mid: #F9ECEB;
-    --mp-hero-end: #F2D8D5;
-    --mp-shadow-card: 0 10px 24px rgba(52, 43, 45, 0.08);
-    --mp-shadow-btn: 0 6px 16px rgba(223, 116, 126, 0.20);
-    --mp-focus-ring: rgba(223, 116, 126, 0.20);
+    --mp-hero-start: #FDFCF9;
+    --mp-hero-mid: #F7EFE7;
+    --mp-hero-end: #EEDBD0;
+    --mp-shadow-card: 0 10px 24px rgba(47, 42, 41, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(217, 110, 100, 0.20);
+    --mp-focus-ring: rgba(217, 110, 100, 0.22);
 
     --mp-danger-bg: #FDECEC;
-    --mp-danger-border: #F5C6C6;
-    --mp-danger-ink: #A8383B;
+    --mp-danger-border: #F2C4C1;
+    --mp-danger-ink: #A33431;
 
-    --mp-theme-banner-img: url('/image_theme/CyberRed.png');
-    --mp-art-scale: 1;
-    --mp-art-x: 0px;
-    --mp-art-y: 0px;
-}
-
-/* =========================================================
-   TEMA ZENITSU — soft butter gold, cream & sage mist
-   ========================================================= */
-[data-mp-theme="zenitsu"] {
-    --mp-peach: #F6DC9B;
-    --mp-sky: #E2ECE9;
-    --mp-pink: #F5DEC0;
-    --mp-lime: #E6EED4;
-
-    --mp-bg: #FAF8F2;
-    --mp-surface: #FFFFFF;
-    --mp-surface-soft: #FCFBF6;
-    --mp-border: #E5DEC9;
-    --mp-border-subtle: #F2ECE0;
-    --mp-text: #332F27;
-    --mp-text-muted: #706858;
-    --mp-text-soft: #504A3E;
-
-    --mp-primary-start: #F1CC6E;
-    --mp-primary: #E4B94F;
-    --mp-primary-strong: #C59933;
-    --mp-primary-ink: #43320D;
-    --mp-primary-soft-bg: #FDF4DC;
-
-    --mp-accent-sky-bg: #E7F1EE;
-    --mp-accent-sky-ink: #37534E;
-
-    --mp-accent-pink-bg: #F9EDE0;
-    --mp-accent-pink-ink: #6E4D2B;
-
-    --mp-accent-lime-bg: #EEF4E2;
-    --mp-accent-lime-ink: #485836;
-
-    --mp-chart-1: #E4B94F;
-    --mp-chart-2: #F6DC9B;
-    --mp-chart-3: #C9DFD8;
-    --mp-chart-4: #F5DEC0;
-    --mp-chart-5: #D5E2BE;
-    --mp-chart-6: #C59933;
-    --mp-chart-7: #D8CFB9;
-
-    --mp-hero-start: #FFFDF8;
-    --mp-hero-mid: #FBF1D6;
-    --mp-hero-end: #F3E0AD;
-    --mp-shadow-card: 0 10px 24px rgba(51, 47, 39, 0.08);
-    --mp-shadow-btn: 0 6px 16px rgba(228, 185, 79, 0.20);
-    --mp-focus-ring: rgba(228, 185, 79, 0.22);
-
-    --mp-danger-bg: #FDECEC;
-    --mp-danger-border: #F5C6C6;
-    --mp-danger-ink: #A8383B;
-
-    --mp-theme-banner-img: url('/image_theme/Zenitsu.png');
+    --mp-theme-banner-img: url('/image_theme/CyberRed.jpg');
     --mp-art-scale: 1;
     --mp-art-x: 0px;
     --mp-art-y: 0px;
@@ -342,6 +285,64 @@
     --mp-danger-ink: #A8383B;
 
     --mp-theme-banner-img: url('/image_theme/Zoro.jpg');
+    --mp-art-scale: 1;
+    --mp-art-x: 0px;
+    --mp-art-y: 0px;
+}
+
+/* =========================================================
+   TEMA CYBER-GREEN — pastel mint-lime, silver-bone & slate
+   ========================================================= */
+[data-mp-theme="cyber-green"] {
+    --mp-peach: #D4F1DC;
+    --mp-sky: #DDE7EC;
+    --mp-pink: #E2F3E8;
+    --mp-lime: #CEF0D4;
+
+    --mp-bg: #F3F8F5;
+    --mp-surface: #FFFFFF;
+    --mp-surface-soft: #F7FBF9;
+    --mp-border: #D2E2D9;
+    --mp-border-subtle: #E7F0EB;
+    --mp-text: #25332E;
+    --mp-text-muted: #586B64;
+    --mp-text-soft: #3D4F49;
+
+    --mp-primary-start: #7FD99A;
+    --mp-primary: #59C27B;
+    --mp-primary-strong: #3D9E5F;
+    --mp-primary-ink: #173D25;
+    --mp-primary-soft-bg: #E5F7EC;
+
+    --mp-accent-sky-bg: #E6EFF3;
+    --mp-accent-sky-ink: #374F5B;
+
+    --mp-accent-pink-bg: #E7F5EC;
+    --mp-accent-pink-ink: #25563B;
+
+    --mp-accent-lime-bg: #E2F5E5;
+    --mp-accent-lime-ink: #245732;
+
+    --mp-chart-1: #59C27B;
+    --mp-chart-2: #9AE3B0;
+    --mp-chart-3: #839BA6;
+    --mp-chart-4: #D4E8DD;
+    --mp-chart-5: #43A667;
+    --mp-chart-6: #3D9E5F;
+    --mp-chart-7: #C3D3CA;
+
+    --mp-hero-start: #FAFEFC;
+    --mp-hero-mid: #EAF6EE;
+    --mp-hero-end: #D5ECDD;
+    --mp-shadow-card: 0 10px 24px rgba(37, 51, 46, 0.08);
+    --mp-shadow-btn: 0 6px 16px rgba(89, 194, 123, 0.20);
+    --mp-focus-ring: rgba(89, 194, 123, 0.22);
+
+    --mp-danger-bg: #FDECEC;
+    --mp-danger-border: #F2C4C1;
+    --mp-danger-ink: #A33431;
+
+    --mp-theme-banner-img: url('/image_theme/CyberGreen.jpg');
     --mp-art-scale: 1;
     --mp-art-x: 0px;
     --mp-art-y: 0px;
@@ -1871,4 +1872,3 @@ textarea.mp-input {
 .mp-nav-link { background: transparent; border: 0; padding: 4px 16px; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; color: var(--mp-text-muted); font-size: 11px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .mp-nav-link.is-active, .mp-nav-link:hover { color: var(--mp-primary-ink); }
 .mp-nav-link i { font-size: 18px; }
-```[cite: 3]
