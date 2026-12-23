@@ -103,17 +103,40 @@
             ];
         })->values()->all();
 
+        $normalizeMoney = function ($v) {
+            if (is_int($v) || is_float($v)) {
+                return (int) round($v);
+            }
+            $s = trim((string) $v);
+            if ($s === '') {
+                return 0;
+            }
+            if (preg_match('/^-?\d+\.00$/', $s)) {
+                return (int) substr($s, 0, -3);
+            }
+            $digits = preg_replace('/\D+/', '', $s);
+            return $digits !== '' ? (int) $digits : 0;
+        };
+
         $oldDetails = old('details');
         if (is_array($oldDetails)) {
-            $initialRows = $oldDetails;
+            $initialRows = array_map(function ($d) use ($normalizeMoney) {
+                return [
+                    'coa_id' => $d['coa_id'] ?? '',
+                    'account_number' => $d['account_number'] ?? '',
+                    'description' => $d['description'] ?? '',
+                    'debit' => $normalizeMoney($d['debit'] ?? 0),
+                    'credit' => $normalizeMoney($d['credit'] ?? 0),
+                ];
+            }, $oldDetails);
         } elseif ($editing && isset($mutation) && $mutation->relationLoaded('details')) {
-            $initialRows = $mutation->details->map(function ($d) {
+            $initialRows = $mutation->details->map(function ($d) use ($normalizeMoney) {
                 return [
                     'coa_id' => $d->coa_id,
                     'account_number' => $d->account_number,
                     'description' => $d->description,
-                    'debit' => $d->debit,
-                    'credit' => $d->credit,
+                    'debit' => $normalizeMoney($d->debit),
+                    'credit' => $normalizeMoney($d->credit),
                 ];
             })->values()->all();
         } else {
@@ -240,16 +263,12 @@
 @section('script')
 <script>
 (function ($) {
+    'use strict';
+
     const shared = window.mpShared || {};
     const escapeHtml = shared.escapeHtml || function (v) {
         if (v === null || v === undefined) return '';
         return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    };
-    const digitsOnly = shared.digitsOnly || function (v) {
-        return String(v || '').replace(/\D+/g, '');
-    };
-    const formatRp = shared.formatRp || function (n) {
-        return 'Rp' + (Number(n) || 0).toLocaleString('id-ID');
     };
     const warn = shared.warn || function (msg, title) {
         if (typeof Swal !== 'undefined') {
@@ -259,8 +278,8 @@
         }
     };
 
-    const COA_ITEMS = {!! json_encode($coaList) !!};
-    const INITIAL_ROWS = {!! json_encode($initialRows) !!};
+    const COA_ITEMS = @json($coaList);
+    const INITIAL_ROWS = @json($initialRows);
     const $container = $('#mutation-detail-cards');
 
     let $activeCardForCoa = null;
@@ -270,15 +289,20 @@
             return Math.round(val);
         }
         const str = String(val ?? '').trim();
-        if (/^-?\d+(\.\d+)?$/.test(str)) {
-            return Math.round(parseFloat(str));
+        if (!str) return 0;
+        if (/^-?\d+\.00$/.test(str)) {
+            return parseInt(str.slice(0, -3), 10) || 0;
         }
-        const d = digitsOnly(str);
-        return d ? (parseInt(d, 10) || 0) : 0;
+        const digits = str.replace(/\D+/g, '');
+        return digits ? (parseInt(digits, 10) || 0) : 0;
     }
 
     function formatDot(val) {
         return toInt(val).toLocaleString('id-ID');
+    }
+
+    function formatRp(n) {
+        return 'Rp' + toInt(n).toLocaleString('id-ID');
     }
 
     function findCoaById(id) {
@@ -554,6 +578,7 @@
             return;
         }
 
+        reindexCards();
         $container.find('.row-debit, .row-credit').each(function () {
             $(this).val(String(toInt($(this).val())));
         });

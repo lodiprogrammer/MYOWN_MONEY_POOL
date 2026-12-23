@@ -57,6 +57,21 @@
         $oldNote = old('note', $initialNote ?? '');
         $flashStatus = session('status');
 
+        $normalizeMoney = function ($v) {
+            if (is_int($v) || is_float($v)) {
+                return (int) round($v);
+            }
+            $s = trim((string) $v);
+            if ($s === '') {
+                return 0;
+            }
+            if (preg_match('/^-?\d+\.00$/', $s)) {
+                return (int) substr($s, 0, -3);
+            }
+            $digits = preg_replace('/\D+/', '', $s);
+            return $digits !== '' ? (int) $digits : 0;
+        };
+
         $oldItems = old('items');
         if (!is_array($oldItems) || count($oldItems) === 0) {
             $oldItems = (isset($initialItems) && is_array($initialItems) && count($initialItems) > 0)
@@ -68,6 +83,12 @@
                     ],
                 ];
         }
+        $oldItems = array_map(function ($it) use ($normalizeMoney) {
+            return [
+                'amount' => $normalizeMoney($it['amount'] ?? 0),
+                'description' => $it['description'] ?? '',
+            ];
+        }, $oldItems);
 
         $formAction = $isEditQuick
             ? route('account-mutation.update', $editMutation->id)
@@ -231,17 +252,6 @@
         if (v === null || v === undefined) return '';
         return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     };
-    const digitsOnly = shared.digitsOnly || function (v) {
-        return String(v || '').replace(/\D+/g, '');
-    };
-    const formatDotThousands = shared.formatDotThousands || function (v) {
-        const d = digitsOnly(v);
-        if (!d) return '';
-        return (parseInt(d, 10) || 0).toLocaleString('id-ID');
-    };
-    const formatRp = shared.formatRp || function (n) {
-        return 'Rp' + (Number(n) || 0).toLocaleString('id-ID');
-    };
     const warn = shared.warn || function (msg, title) {
         if (typeof Swal !== 'undefined') {
             Swal.fire({ title: title || 'Perhatian', text: msg, icon: 'warning' });
@@ -256,15 +266,15 @@
         return val || fallback;
     }
 
-    const IS_EDIT_QUICK = {!! json_encode($isEditQuick) !!};
-    const EXPENSE_COAS = {!! json_encode($safeExpenseCoas) !!};
-    const INCOME_COAS = {!! json_encode($safeIncomeCoas) !!};
-    const ASSET_COAS = {!! json_encode($safeAssetCoas) !!};
-    const OLD_CATEGORY_ID = {!! json_encode($oldCategoryId) !!};
-    const OLD_ASSET_ID = {!! json_encode($oldAssetId) !!};
-    const OLD_ITEMS = {!! json_encode($oldItems) !!};
-    const FLASH_STATUS = {!! json_encode($flashStatus) !!};
-    const DASHBOARD_URL = {!! json_encode(route('dashboard')) !!};
+    const IS_EDIT_QUICK = @json($isEditQuick);
+    const EXPENSE_COAS = @json($safeExpenseCoas);
+    const INCOME_COAS = @json($safeIncomeCoas);
+    const ASSET_COAS = @json($safeAssetCoas);
+    const OLD_CATEGORY_ID = @json($oldCategoryId);
+    const OLD_ASSET_ID = @json($oldAssetId);
+    const OLD_ITEMS = @json($oldItems);
+    const FLASH_STATUS = @json($flashStatus);
+    const DASHBOARD_URL = @json(route('dashboard'));
 
     const $typeInput = $('#entry_type');
     const $catSelect = $('#quick-category-id');
@@ -281,11 +291,22 @@
             return Math.round(val);
         }
         const str = String(val ?? '').trim();
-        if (/^-?\d+(\.\d+)?$/.test(str)) {
-            return Math.round(parseFloat(str));
+        if (!str) return 0;
+        if (/^-?\d+\.00$/.test(str)) {
+            return parseInt(str.slice(0, -3), 10) || 0;
         }
-        const d = digitsOnly(str);
-        return d ? (parseInt(d, 10) || 0) : 0;
+        const digits = str.replace(/\D+/g, '');
+        return digits ? (parseInt(digits, 10) || 0) : 0;
+    }
+
+    function formatDotThousands(val) {
+        const n = toAmountInt(val);
+        if (n <= 0) return '';
+        return n.toLocaleString('id-ID');
+    }
+
+    function formatRp(n) {
+        return 'Rp' + toAmountInt(n).toLocaleString('id-ID');
     }
 
     function recalcQuickTotal() {
@@ -361,8 +382,10 @@
             $display.val('');
             return;
         }
-        const $opt = $select.find('option[value="' + val + '"]');
-        $display.val($opt.length ? $opt.text().trim() : '');
+        const opt = Array.from($select[0].options).find(function (o) {
+            return String(o.value) === val;
+        });
+        $display.val(opt ? opt.text.trim() : '');
     }
 
     function applyType(type, preserveCategory) {
@@ -606,6 +629,8 @@
             warn('Total nominal transaksi harus lebih dari Rp0.', 'Nominal Kosong');
             return;
         }
+
+        reindexQuickItems();
 
         if (IS_EDIT_QUICK) {
             $itemsContainer.find('.q-item-amount').each(function () {
